@@ -251,16 +251,39 @@ export default async function HomePage() {
             Breezy organic cottons and twirl-ready tulle, sun-dried and waiting
             on the line for her next adventure.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2 sm:gap-4 sm:pt-4">
+          {/* Mobile: tilted stitched-patch pill buttons */}
+          <div className="flex flex-row items-center justify-center gap-2.5 pt-2 sm:hidden">
             <Link
               href="#new-arrivals"
-              className="inline-flex items-center justify-center rounded-full bg-rose-deep px-6 py-3 text-label-lg text-white shadow-sm transition-colors duration-150 hover:bg-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream active:scale-95 sm:px-8 sm:py-3.5"
+              className="group relative inline-flex min-h-[44px] flex-1 -rotate-1 items-center justify-center whitespace-nowrap rounded-full bg-blush p-1 text-label-lg text-blush-foreground shadow-[0_4px_0_rgba(74,46,79,0.16)] transition-all duration-150 ease-out hover:rotate-0 hover:bg-blush-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-cream active:translate-y-0.5 active:shadow-none"
+            >
+              <span className="inline-flex items-center justify-center rounded-full border-2 border-dashed border-white px-4 py-1.5">
+                <span className="text-label-lg whitespace-nowrap">
+                  Shop New Arrivals
+                </span>
+              </span>
+            </Link>
+            <Link
+              href="#shop-by-age"
+              className="group relative inline-flex min-h-[44px] flex-1 rotate-1 items-center justify-center whitespace-nowrap rounded-full bg-mint p-1 text-label-lg text-mint-foreground shadow-[0_4px_0_rgba(22,54,41,0.16)] transition-all duration-150 ease-out hover:rotate-0 hover:bg-mint-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-plum focus-visible:ring-offset-2 focus-visible:ring-offset-cream active:translate-y-0.5 active:shadow-none"
+            >
+              <span className="inline-flex items-center justify-center rounded-full border-2 border-dashed border-white px-4 py-1.5">
+                <span className="text-label-lg whitespace-nowrap">Shop by Age</span>
+              </span>
+            </Link>
+          </div>
+
+          {/* Tablet & desktop */}
+          <div className="hidden flex-row items-center justify-center gap-4 pt-4 sm:flex">
+            <Link
+              href="#new-arrivals"
+              className="inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-full bg-rose-deep px-8 py-3.5 text-label-lg text-white shadow-sm transition-colors duration-150 hover:bg-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream active:scale-95"
             >
               Shop New Arrivals
             </Link>
             <Link
               href="#shop-by-age"
-              className="inline-flex items-center justify-center rounded-full bg-mint px-6 py-3 text-label-lg text-mint-foreground shadow-sm transition-colors duration-150 hover:bg-mint-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream active:scale-95 sm:px-8 sm:py-3.5"
+              className="inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-full bg-mint px-8 py-3.5 text-label-lg text-mint-foreground shadow-sm transition-colors duration-150 hover:bg-mint-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream active:scale-95"
             >
               Shop by Age
             </Link>
