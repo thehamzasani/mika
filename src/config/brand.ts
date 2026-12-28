@@ -12,6 +12,11 @@ export const brand = {
   // Store identity
   orderPrefix: 'MK-',
 
+  // Storefront chrome
+  announcementBar: {
+    enabled: false,
+  },
+
   // Persisted browser keys (cart, currency cookie, guest cart session cookie)
   storageKeys: {
     cart: 'mk-cart',

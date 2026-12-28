@@ -1,4 +1,5 @@
 // src/app/(shop)/layout.tsx
+import { brand } from '@/config/brand'
 import { AnnouncementBar } from '@/components/layout/AnnouncementBar'
 import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
@@ -16,7 +17,7 @@ export default function ShopLayout({
 }) {
   return (
     <>
-      <AnnouncementBar />
+      {brand.announcementBar.enabled && <AnnouncementBar />}
       <Navbar />
       <main className="min-h-screen bg-cream pb-16 md:pb-0">{children}</main>
       <Footer />
