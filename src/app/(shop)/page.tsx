@@ -18,6 +18,7 @@ import {
   toProductCardData,
 } from '@/lib/catalog'
 import { ProductGrid } from '@/components/product/ProductGrid'
+import { OccasionDeck } from '@/components/home/OccasionDeck'
 import { WavyDivider } from '@/components/shared/WavyDivider'
 import { SectionHeading } from '@/components/shared/SectionHeading'
 import type { ProductCardData } from '@/types'
@@ -411,9 +412,15 @@ export default async function HomePage() {
       {occasions.length > 0 && (
         <section
           id="occasions"
-          className="scroll-mt-24 bg-cream py-10 md:py-14"
+          className="scroll-mt-24 overflow-x-clip bg-cream"
         >
-          <div className="mx-auto max-w-container px-5 sm:px-6 lg:px-8">
+          {/* Mobile: interactive swipe deck */}
+          <div className="px-5 py-10 md:hidden">
+            <OccasionDeck occasions={occasions} />
+          </div>
+
+          {/* Desktop: existing occasion grid */}
+          <div className="mx-auto hidden max-w-container px-5 py-14 sm:px-6 md:block lg:px-8">
             <SectionHeading
               title="Shop by Occasion"
               actionLabel="View all frocks"
