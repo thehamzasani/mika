@@ -5,8 +5,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
@@ -55,17 +56,17 @@ enum NoticeType {
 // ─── User & Auth ──────────────────────────────────────────────────────────────
 
 model User {
-  id            String        @id @default(cuid())
+  id            String    @id @default(cuid())
   name          String?
-  email         String        @unique
+  email         String    @unique
   emailVerified DateTime?
   image         String?
   password      String?
-  role          Role          @default(CUSTOMER)
+  role          Role      @default(CUSTOMER)
   phone         String?
-  isActive      Boolean       @default(true)
-  createdAt     DateTime      @default(now())
-  updatedAt     DateTime      @updatedAt
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   accounts     Account[]
   sessions     Session[]
@@ -133,15 +134,15 @@ model Address {
 // ─── Catalog ──────────────────────────────────────────────────────────────────
 
 model Category {
-  id          String     @id @default(cuid())
+  id          String   @id @default(cuid())
   name        String
-  slug        String     @unique
+  slug        String   @unique
   description String?
   image       String?
   parentId    String?
-  isActive    Boolean    @default(true)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 
   parent   Category?  @relation("SubCategories", fields: [parentId], references: [id])
   children Category[] @relation("SubCategories")
@@ -149,39 +150,44 @@ model Category {
 }
 
 model Brand {
-  id        String    @id @default(cuid())
+  id        String   @id @default(cuid())
   name      String
-  slug      String    @unique
+  slug      String   @unique
   logo      String?
-  isActive  Boolean   @default(true)
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   products Product[]
 }
 
 model Product {
-  id           String   @id @default(cuid())
-  name         String
-  slug         String   @unique
-  description  String
-  price        Decimal  @db.Decimal(10, 2)
-  comparePrice Decimal? @db.Decimal(10, 2)
-  sku          String   @unique
-  stock        Int      @default(0)
-  sold         Int      @default(0)
-  images       String[]
-  isFeatured   Boolean  @default(false)
-  isActive     Boolean  @default(true)
-  specs        Json?
-  categoryId   String
-  brandId      String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id               String   @id @default(cuid())
+  name             String
+  slug             String   @unique
+  description      String
+  fabric           String?
+  careInstructions String?
+  price            Decimal  @db.Decimal(10, 2)
+  comparePrice     Decimal? @db.Decimal(10, 2)
+  sku              String   @unique
+  stock            Int      @default(0)
+  sold             Int      @default(0)
+  images           String[]
+  isFeatured       Boolean  @default(false)
+  isActive         Boolean  @default(true)
+  specs            Json?
+  categoryId       String
+  brandId          String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 
-  category   Category         @relation(fields: [categoryId], references: [id])
-  brand      Brand?           @relation(fields: [brandId], references: [id])
+  category   Category           @relation(fields: [categoryId], references: [id])
+  brand      Brand?             @relation(fields: [brandId], references: [id])
   variants   ProductVariant[]
+  colors     ProductColor[]
+  sizeChart  ProductSizeChart[]
+  occasions  ProductOccasion[]
   reviews    Review[]
   cartItems  CartItem[]
   orderItems OrderItem[]
@@ -193,9 +199,89 @@ model Product {
   @@index([isFeatured])
 }
 
+// Global, admin-managed children's sizes (0-1Y … 11-12Y) grouped by age band
+model SizeOption {
+  id        String   @id @default(cuid())
+  label     String   @unique
+  ageGroup  String
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  variants  ProductVariant[]
+  sizeChart ProductSizeChart[]
+
+  @@index([ageGroup])
+  @@index([isActive])
+}
+
+// Per-product colour swatch with its own images
+model ProductColor {
+  id        String   @id @default(cuid())
+  productId String
+  name      String
+  hex       String
+  images    String[] @default([])
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  product  Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variants ProductVariant[]
+
+  @@unique([productId, name])
+  @@index([productId])
+}
+
+// Optional per-product size chart (chest & length per size)
+model ProductSizeChart {
+  id        String   @id @default(cuid())
+  productId String
+  sizeId    String
+  chest     Decimal? @db.Decimal(6, 2)
+  length    Decimal? @db.Decimal(6, 2)
+  unit      String   @default("in")
+
+  product Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size    SizeOption @relation(fields: [sizeId], references: [id])
+
+  @@unique([productId, sizeId])
+  @@index([productId])
+}
+
+// Admin-managed occasions (Eid, Birthday, Wedding, Everyday …)
+model Occasion {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products ProductOccasion[]
+}
+
+model ProductOccasion {
+  productId  String
+  occasionId String
+
+  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  occasion Occasion @relation(fields: [occasionId], references: [id], onDelete: Cascade)
+
+  @@id([productId, occasionId])
+  @@index([occasionId])
+}
+
+// One row per sellable colour × size combination with its own stock
 model ProductVariant {
   id            String  @id @default(cuid())
   productId     String
+  colorId       String?
+  sizeId        String?
   name          String
   value         String
   priceModifier Decimal @default(0) @db.Decimal(10, 2)
@@ -203,9 +289,15 @@ model ProductVariant {
   sku           String? @unique
   isActive      Boolean @default(true)
 
-  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product    Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  color      ProductColor? @relation(fields: [colorId], references: [id], onDelete: SetNull)
+  size       SizeOption?   @relation(fields: [sizeId], references: [id], onDelete: SetNull)
   cartItems  CartItem[]
   orderItems OrderItem[]
+
+  @@unique([productId, colorId, sizeId])
+  @@index([colorId])
+  @@index([sizeId])
 }
 
 model Review {
@@ -227,10 +319,10 @@ model Review {
 // ─── Cart ─────────────────────────────────────────────────────────────────────
 
 model Cart {
-  id        String     @id @default(cuid())
-  userId    String?    @unique
-  sessionId String?    @unique
-  updatedAt DateTime   @updatedAt
+  id        String   @id @default(cuid())
+  userId    String?  @unique
+  sessionId String?  @unique
+  updatedAt DateTime @updatedAt
 
   user  User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
   items CartItem[]
@@ -254,36 +346,36 @@ model CartItem {
 // ─── Orders ───────────────────────────────────────────────────────────────────
 
 model Order {
-  id               String        @id @default(cuid())
-  userId           String?
-  guestEmail       String?
-  guestPhone       String?
-  orderNumber      String        @unique
-  status           OrderStatus   @default(PENDING)
-  paymentMethod    PaymentMethod
-  paymentStatus    PaymentStatus @default(PENDING)
-  subtotal         Decimal       @db.Decimal(10, 2)
-  discount         Decimal       @default(0) @db.Decimal(10, 2)
-  shippingCost     Decimal       @db.Decimal(10, 2)
-  total            Decimal       @db.Decimal(10, 2)
-  totalPKR         Decimal       @db.Decimal(10, 2)
-  displayCurrency  String        @default("PKR")
-  displayTotal     Decimal       @db.Decimal(10, 2)
-  exchangeRateUsed Decimal       @default(1) @db.Decimal(10, 6)
-  deliveryFee      Decimal       @default(0) @db.Decimal(10, 2)
-  isFreeDelivery   Boolean       @default(false)
-  deliveryProvince String?
-  shippingAddress  Json
-  notes            String?
-  trackingNumber   String?
+  id                String        @id @default(cuid())
+  userId            String?
+  guestEmail        String?
+  guestPhone        String?
+  orderNumber       String        @unique
+  status            OrderStatus   @default(PENDING)
+  paymentMethod     PaymentMethod
+  paymentStatus     PaymentStatus @default(PENDING)
+  subtotal          Decimal       @db.Decimal(10, 2)
+  discount          Decimal       @default(0) @db.Decimal(10, 2)
+  shippingCost      Decimal       @db.Decimal(10, 2)
+  total             Decimal       @db.Decimal(10, 2)
+  totalPKR          Decimal       @db.Decimal(10, 2)
+  displayCurrency   String        @default("PKR")
+  displayTotal      Decimal       @db.Decimal(10, 2)
+  exchangeRateUsed  Decimal       @default(1) @db.Decimal(10, 6)
+  deliveryFee       Decimal       @default(0) @db.Decimal(10, 2)
+  isFreeDelivery    Boolean       @default(false)
+  deliveryProvince  String?
+  shippingAddress   Json
+  notes             String?
+  trackingNumber    String?
   jazzcashTxnRefNo  String?
   easypaisaOrderId  String?
   paymentProofImage String?
-  codConfirmed     Boolean       @default(false)
-  codConfirmedAt   DateTime?
-  codConfirmedBy   String?
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  codConfirmed      Boolean       @default(false)
+  codConfirmedAt    DateTime?
+  codConfirmedBy    String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
 
   user          User?                @relation(fields: [userId], references: [id])
   items         OrderItem[]
@@ -308,8 +400,8 @@ model OrderItem {
   total     Decimal  @db.Decimal(10, 2)
   createdAt DateTime @default(now())
 
-  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  product Product        @relation(fields: [productId], references: [id])
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product         @relation(fields: [productId], references: [id])
   variant ProductVariant? @relation(fields: [variantId], references: [id])
 
   @@index([productId, createdAt])
@@ -373,9 +465,9 @@ model Wishlist {
 // ─── Store Settings ───────────────────────────────────────────────────────────
 
 model StoreSettings {
-  id                 String  @id @default("singleton")
-  lowStockThreshold  Int     @default(5)
-  outOfStockBehavior String  @default("show_soldout")
+  id                 String   @id @default("singleton")
+  lowStockThreshold  Int      @default(5)
+  outOfStockBehavior String   @default("show_soldout")
   updatedAt          DateTime @updatedAt
 }
 
@@ -404,7 +496,7 @@ model DeliveryZone {
 
 model DeliverySettings {
   id             String   @id @default("singleton")
-  freeThreshold  Decimal  @db.Decimal(10, 2) @default(5000)
+  freeThreshold  Decimal  @default(5000) @db.Decimal(10, 2)
   freeEnabled    Boolean  @default(true)
   defaultDaysMin Int      @default(3)
   defaultDaysMax Int      @default(5)
@@ -444,7 +536,7 @@ model EmailLog {
   type      String
   recipient String
   orderId   String?
-  status    String   // "SENT" | "FAILED"
+  status    String // "SENT" | "FAILED"
   error     String?
   createdAt DateTime @default(now())
 

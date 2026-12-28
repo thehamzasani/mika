@@ -4,7 +4,6 @@ import { z } from 'zod'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import type { ApiResponse } from '@/types'
-import { log } from 'console'
 
 export const dynamic = 'force-dynamic'
 

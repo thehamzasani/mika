@@ -9,42 +9,60 @@ import Link from 'next/link'
 export const dynamic = 'force-dynamic'
 
 async function getFormData() {
-  const [categoriesRaw, brands] = await Promise.all([
+  const [categoriesRaw, brands, sizeOptions, occasions] = await Promise.all([
     db.category.findMany({
       where: { parentId: null },
       include: { children: { orderBy: { name: 'asc' } } },
       orderBy: { name: 'asc' },
     }),
     db.brand.findMany({ orderBy: { name: 'asc' } }),
+    db.sizeOption.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }],
+      select: { id: true, label: true, ageGroup: true },
+    }),
+    db.occasion.findMany({
+      where: { isActive: true },
+      orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
+      select: { id: true, name: true, slug: true },
+    }),
   ])
-  return { categories: categoriesRaw, brands }
+  return { categories: categoriesRaw, brands, sizeOptions, occasions }
 }
 
 export default async function NewProductPage() {
   const session = await auth()
   if (!session?.user || session.user.role !== 'ADMIN') redirect('/')
 
-  const { categories, brands } = await getFormData()
+  const { categories, brands, sizeOptions, occasions } = await getFormData()
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
+    <div className="mx-auto max-w-5xl p-5 pt-20 sm:p-6 lg:pt-8">
+      <div className="mb-5 flex items-center gap-3">
         <Link
           href="/admin/products"
-          className="flex items-center gap-1 text-sm text-gray-500 hover:text-brand transition-colors"
+          className="flex items-center gap-1 text-sm text-plum/70 transition-colors hover:text-rose-deep"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ArrowLeft className="size-4" aria-hidden="true" />
           Back to Products
         </Link>
       </div>
 
       <div className="mb-6">
-        <h1 className="text-xl font-bold text-gray-900">Add New Product</h1>
-        <p className="text-sm text-gray-500 mt-0.5">Fill in the details below to add a new product to the store</p>
+        <h1 className="font-heading text-headline-md font-semibold text-plum">
+          Add New Product
+        </h1>
+        <p className="mt-0.5 text-body-md text-muted-foreground">
+          Add a frock with its colours, sizes, stock and occasions.
+        </p>
       </div>
 
-      <ProductForm categories={categories} brands={brands} />
+      <ProductForm
+        categories={categories}
+        brands={brands}
+        sizeOptions={sizeOptions}
+        occasions={occasions}
+      />
     </div>
   )
 }

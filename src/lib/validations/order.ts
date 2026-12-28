@@ -99,6 +99,8 @@ export const addressSchema = z.object({
   country:    z.string().default('Pakistan'),
 })
 
+export type AddressFormData = z.infer<typeof addressSchema>
+
 export const checkoutSchema = z.object({
   shippingAddress: addressSchema,
   paymentMethod:   z.enum(['COD', 'JAZZCASH', 'EASYPAISA', 'HBL_TRANSFER']),
@@ -121,6 +123,7 @@ export const orderCreateSchema = z.object({
   jazzCashPhone:   z.string().optional(),
   easypaisaPhone:  z.string().optional(),
   paymentProofImage: z.string().optional(),
+  notes: z.string().max(500).optional(),
   // Guest checkout fields
   guestEmail: z.string().email().optional(),
   guestPhone: z.string().regex(phoneRegex).optional(),

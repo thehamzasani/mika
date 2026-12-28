@@ -103,7 +103,7 @@ export default function AdminProductsPage() {
   useEffect(() => {
     const t = setTimeout(fetchProducts, search ? 300 : 0)
     return () => clearTimeout(t)
-  }, [fetchProducts])
+  }, [fetchProducts, search])
 
   async function toggleActive(id: string, currentState: boolean) {
     try {
@@ -196,13 +196,13 @@ export default function AdminProductsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Products</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
+          <h1 className="text-xl font-bold text-plum">Products</h1>
+          <p className="text-sm text-plum/65 mt-0.5">
             {data ? `${data.meta.total.toLocaleString()} total products` : 'Loading...'}
           </p>
         </div>
         <Link href="/admin/products/new">
-          <Button className="bg-brand hover:bg-brand-dark text-white text-sm gap-2">
+          <Button className="bg-rose-deep hover:bg-plum text-white text-sm gap-2">
             <Plus className="w-4 h-4" />
             Add Product
           </Button>
@@ -210,19 +210,19 @@ export default function AdminProductsPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white border border-surface-border rounded p-3 mb-4 flex flex-wrap gap-3 items-center">
+      <div className="bg-white border border-outline-variant rounded p-3 mb-4 flex flex-wrap gap-3 items-center">
         <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-plum/55" />
           <Input
             placeholder="Search by name, SKU..."
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1) }}
-            className="pl-9 h-9 text-sm border-surface-border"
+            className="pl-9 h-9 text-sm border-outline-variant"
           />
         </div>
 
         <Select value={status} onValueChange={v => { setStatus(v); setPage(1) }}>
-          <SelectTrigger className="w-36 h-9 text-sm border-surface-border">
+          <SelectTrigger className="w-36 h-9 text-sm border-outline-variant">
             <SelectValue placeholder="Status" />
           </SelectTrigger>
           <SelectContent>
@@ -234,7 +234,7 @@ export default function AdminProductsPage() {
 
         {selected.size > 0 && (
           <div className="flex items-center gap-2 ml-auto">
-            <span className="text-xs text-gray-500">{selected.size} selected</span>
+            <span className="text-xs text-plum/65">{selected.size} selected</span>
             <Button
               variant="outline"
               size="sm"
@@ -256,20 +256,20 @@ export default function AdminProductsPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-surface-border rounded overflow-hidden">
+      <div className="bg-white border border-outline-variant rounded overflow-hidden">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="bg-surface-page">
+              <TableRow className="bg-cream">
                 <TableHead className="w-10 px-3">
                   <Checkbox checked={allSelected} onCheckedChange={toggleSelectAll} />
                 </TableHead>
-                <TableHead className="text-xs font-bold text-gray-500 uppercase tracking-wide">Product</TableHead>
-                <TableHead className="text-xs font-bold text-gray-500 uppercase tracking-wide">Category</TableHead>
-                <TableHead className="text-xs font-bold text-gray-500 uppercase tracking-wide">Price</TableHead>
-                <TableHead className="text-xs font-bold text-gray-500 uppercase tracking-wide">Stock</TableHead>
-                <TableHead className="text-xs font-bold text-gray-500 uppercase tracking-wide">Status</TableHead>
-                <TableHead className="text-xs font-bold text-gray-500 uppercase tracking-wide text-right">Actions</TableHead>
+                <TableHead className="text-xs font-bold text-plum/65 uppercase tracking-wide">Product</TableHead>
+                <TableHead className="text-xs font-bold text-plum/65 uppercase tracking-wide">Category</TableHead>
+                <TableHead className="text-xs font-bold text-plum/65 uppercase tracking-wide">Price</TableHead>
+                <TableHead className="text-xs font-bold text-plum/65 uppercase tracking-wide">Stock</TableHead>
+                <TableHead className="text-xs font-bold text-plum/65 uppercase tracking-wide">Status</TableHead>
+                <TableHead className="text-xs font-bold text-plum/65 uppercase tracking-wide text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
 
@@ -297,8 +297,8 @@ export default function AdminProductsPage() {
               ) : data?.products.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={7} className="text-center py-12">
-                    <Package className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-                    <p className="text-sm text-gray-500">No products found</p>
+                    <Package className="w-10 h-10 text-plum/40 mx-auto mb-3" />
+                    <p className="text-sm text-plum/65">No products found</p>
                     <Link href="/admin/products/new">
                       <Button variant="outline" size="sm" className="mt-3 text-xs">
                         Add your first product
@@ -310,7 +310,7 @@ export default function AdminProductsPage() {
                 data?.products.map(product => (
                   <TableRow
                     key={product.id}
-                    className="hover:bg-surface-hover border-b border-surface-border"
+                    className="hover:bg-blush-tint/40 border-b border-outline-variant"
                   >
                     <TableCell className="px-3">
                       <Checkbox
@@ -321,7 +321,7 @@ export default function AdminProductsPage() {
 
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 border border-surface-border rounded bg-surface-hover flex items-center justify-center flex-shrink-0 overflow-hidden">
+                        <div className="w-10 h-10 border border-outline-variant rounded bg-blush-tint/40 flex items-center justify-center flex-shrink-0 overflow-hidden">
                           <Image
                             src={getProductImage(product.images)}
                             alt={product.name}
@@ -331,10 +331,10 @@ export default function AdminProductsPage() {
                           />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-gray-900 line-clamp-1 max-w-[220px]">
+                          <p className="text-sm font-semibold text-plum line-clamp-1 max-w-[220px]">
                             {product.name}
                           </p>
-                          <p className="text-[11px] text-gray-400">
+                          <p className="text-[11px] text-plum/55">
                             SKU: {product.sku}
                             {product._count.variants > 0 && ` · ${product._count.variants} variants`}
                           </p>
@@ -345,18 +345,18 @@ export default function AdminProductsPage() {
                     <TableCell>
                       <Badge
                         variant="secondary"
-                        className="text-[11px] bg-brand-muted text-brand border-0"
+                        className="text-[11px] bg-blush-tint text-rose-deep border-0"
                       >
                         {product.category.name}
                       </Badge>
                     </TableCell>
 
                     <TableCell>
-                      <p className="text-sm font-semibold text-gray-900">
+                      <p className="text-sm font-semibold text-plum">
                         Rs. {Number(product.price).toLocaleString('en-PK')}
                       </p>
                       {product.comparePrice && (
-                        <p className="text-[11px] text-gray-400 line-through">
+                        <p className="text-[11px] text-plum/55 line-through">
                           Rs. {Number(product.comparePrice).toLocaleString('en-PK')}
                         </p>
                       )}
@@ -373,7 +373,7 @@ export default function AdminProductsPage() {
                           className={
                             product.isActive
                               ? 'bg-green-50 text-green-700 border-green-200 text-[11px] w-fit'
-                              : 'bg-gray-50 text-gray-500 border-gray-200 text-[11px] w-fit'
+                              : 'bg-cream text-plum/65 border-outline-variant text-[11px] w-fit'
                           }
                         >
                           {product.isActive ? 'Active' : 'Inactive'}
@@ -397,7 +397,7 @@ export default function AdminProductsPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-8 px-2 text-xs text-brand hover:bg-brand-muted"
+                            className="h-8 px-2 text-xs text-rose-deep hover:bg-blush-tint"
                           >
                             <Edit className="w-3.5 h-3.5 mr-1" />
                             Edit
@@ -410,11 +410,11 @@ export default function AdminProductsPage() {
                           size="sm"
                           title={product.isActive ? 'Deactivate' : 'Activate'}
                           onClick={() => toggleActive(product.id, product.isActive)}
-                          className="h-8 w-8 p-0 text-gray-400 hover:text-amber-600 hover:bg-amber-50"
+                          className="h-8 w-8 p-0 text-plum/55 hover:text-amber-600 hover:bg-amber-50"
                         >
                           {product.isActive
                             ? <ToggleRight className="w-4 h-4 text-green-600" />
-                            : <ToggleLeft  className="w-4 h-4 text-gray-400" />
+                            : <ToggleLeft  className="w-4 h-4 text-plum/55" />
                           }
                         </Button>
 
@@ -439,8 +439,8 @@ export default function AdminProductsPage() {
 
         {/* Pagination */}
         {data && data.meta.totalPages > 1 && (
-          <div className="px-4 py-3 border-t border-surface-border flex items-center justify-between bg-surface-page">
-            <p className="text-xs text-gray-500">
+          <div className="px-4 py-3 border-t border-outline-variant flex items-center justify-between bg-cream">
+            <p className="text-xs text-plum/65">
               Showing {(page - 1) * 20 + 1}–{Math.min(page * 20, data.meta.total)} of {data.meta.total.toLocaleString()}
             </p>
             <div className="flex gap-1">
@@ -461,7 +461,7 @@ export default function AdminProductsPage() {
                     variant={page === pageNum ? 'default' : 'outline'}
                     size="sm"
                     onClick={() => setPage(pageNum)}
-                    className={`h-7 w-7 p-0 text-xs ${page === pageNum ? 'bg-brand text-white border-brand' : ''}`}
+                    className={`h-7 w-7 p-0 text-xs ${page === pageNum ? 'bg-rose-deep text-white border-rose-deep' : ''}`}
                   >
                     {pageNum}
                   </Button>
@@ -488,12 +488,12 @@ export default function AdminProductsPage() {
             <DialogTitle className="text-base font-bold text-red-600">Deactivate Product?</DialogTitle>
           </DialogHeader>
           <div className="py-2">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-plum/75">
               This will deactivate{' '}
-              <strong className="text-gray-900">&ldquo;{deleteTarget?.name}&rdquo;</strong>{' '}
+              <strong className="text-plum">&ldquo;{deleteTarget?.name}&rdquo;</strong>{' '}
               and hide it from the store. You can reactivate it at any time.
             </p>
-            <p className="text-xs text-gray-400 mt-2">
+            <p className="text-xs text-plum/55 mt-2">
               Products are never permanently deleted — they are deactivated to preserve order history.
             </p>
           </div>
@@ -502,7 +502,7 @@ export default function AdminProductsPage() {
               variant="outline"
               onClick={() => setDeleteTarget(null)}
               disabled={deleteLoading}
-              className="text-sm border-surface-border"
+              className="text-sm border-outline-variant"
             >
               Cancel
             </Button>
@@ -528,7 +528,7 @@ export default function AdminProductsPage() {
               {bulkAction === 'activate' ? 'Activate' : 'Deactivate'} {selected.size} Product{selected.size !== 1 ? 's' : ''}?
             </DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-gray-600 py-2">
+          <p className="text-sm text-plum/75 py-2">
             {bulkAction === 'activate'
               ? 'Selected products will become visible in the store.'
               : 'Selected products will be hidden from the store.'}
@@ -538,7 +538,7 @@ export default function AdminProductsPage() {
               variant="outline"
               onClick={() => setBulkAction(null)}
               disabled={bulkLoading}
-              className="text-sm border-surface-border"
+              className="text-sm border-outline-variant"
             >
               Cancel
             </Button>

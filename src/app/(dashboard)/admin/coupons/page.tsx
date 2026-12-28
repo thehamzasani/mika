@@ -46,8 +46,8 @@ function formatValue(type: 'PERCENTAGE' | 'FIXED', value: number): string {
 function UsageBar({ used, limit }: { used: number; limit: number | null }) {
   if (!limit) {
     return (
-      <span className="text-xs text-gray-500">
-        {used} used <span className="text-gray-300">/ ∞</span>
+      <span className="text-xs text-plum/65">
+        {used} used <span className="text-plum/40">/ ∞</span>
       </span>
     )
   }
@@ -55,11 +55,11 @@ function UsageBar({ used, limit }: { used: number; limit: number | null }) {
   const color = pct >= 90 ? 'bg-red-400' : pct >= 60 ? 'bg-amber-400' : 'bg-green-500'
   return (
     <div className="space-y-1 min-w-[90px]">
-      <div className="flex justify-between text-[10px] text-gray-500">
+      <div className="flex justify-between text-[10px] text-plum/65">
         <span>{used}/{limit}</span>
         <span>{pct}%</span>
       </div>
-      <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+      <div className="h-1.5 bg-blush-tint/50 rounded-full overflow-hidden">
         <div className={`h-full ${color} rounded-full transition-all`} style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -160,12 +160,12 @@ export default function AdminCouponsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-bold text-gray-900">Coupons</h1>
-          <p className="text-xs text-gray-400">{meta.total.toLocaleString()} total coupons</p>
+          <h1 className="text-lg font-bold text-plum">Coupons</h1>
+          <p className="text-xs text-plum/55">{meta.total.toLocaleString()} total coupons</p>
         </div>
         <Link
           href="/admin/coupons/new"
-          className="flex items-center gap-1.5 bg-brand text-white text-xs font-semibold px-3 py-2 rounded-sm hover:bg-brand-dark transition-colors"
+          className="flex items-center gap-1.5 bg-rose-deep text-white text-xs font-semibold px-3 py-2 rounded-sm hover:bg-plum transition-colors"
         >
           <Plus className="w-3.5 h-3.5" />
           New Coupon
@@ -175,18 +175,18 @@ export default function AdminCouponsPage() {
       {/* Search */}
       <form onSubmit={handleSearch} className="flex gap-2">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-plum/55" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value.toUpperCase())}
             placeholder="Search code..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs border border-surface-border rounded-sm focus:outline-none focus:border-brand uppercase"
+            className="w-full pl-8 pr-3 py-1.5 text-xs border border-outline-variant rounded-sm focus:outline-none focus:border-rose-deep uppercase"
           />
         </div>
         <button
           type="submit"
-          className="bg-brand text-white text-xs font-semibold px-3 py-1.5 rounded-sm hover:bg-brand-dark transition-colors"
+          className="bg-rose-deep text-white text-xs font-semibold px-3 py-1.5 rounded-sm hover:bg-plum transition-colors"
         >
           Search
         </button>
@@ -194,7 +194,7 @@ export default function AdminCouponsPage() {
           <button
             type="button"
             onClick={() => { setSearch(''); router.push(pathname) }}
-            className="text-xs text-gray-500 hover:text-brand px-2 underline"
+            className="text-xs text-plum/65 hover:text-rose-deep px-2 underline"
           >
             Clear
           </button>
@@ -202,13 +202,13 @@ export default function AdminCouponsPage() {
       </form>
 
       {/* Table */}
-      <div className="bg-white border border-surface-border rounded overflow-hidden">
+      <div className="bg-white border border-outline-variant rounded overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-surface-page border-b border-surface-border">
+              <tr className="bg-cream border-b border-outline-variant">
                 {['Code', 'Type', 'Value', 'Min Order', 'Usage', 'Expiry', 'Status', ''].map((h) => (
-                  <th key={h} className="text-left text-xs font-bold text-gray-500 uppercase tracking-wide px-3 py-2.5 whitespace-nowrap">
+                  <th key={h} className="text-left text-xs font-bold text-plum/65 uppercase tracking-wide px-3 py-2.5 whitespace-nowrap">
                     {h}
                   </th>
                 ))}
@@ -217,19 +217,19 @@ export default function AdminCouponsPage() {
             <tbody>
               {loading ? (
                 Array.from({ length: 6 }).map((_, i) => (
-                  <tr key={i} className="border-b border-surface-border">
+                  <tr key={i} className="border-b border-outline-variant">
                     {Array.from({ length: 8 }).map((_, j) => (
                       <td key={j} className="px-3 py-2.5">
-                        <div className="h-3 bg-gray-100 rounded animate-pulse w-16" />
+                        <div className="h-3 bg-blush-tint/50 rounded animate-pulse w-16" />
                       </td>
                     ))}
                   </tr>
                 ))
               ) : coupons.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-12 text-xs text-gray-400">
+                  <td colSpan={8} className="text-center py-12 text-xs text-plum/55">
                     <Ticket className="w-6 h-6 mx-auto mb-2 text-gray-200" />
-                    No coupons found. <Link href="/admin/coupons/new" className="text-brand underline">Create one</Link>
+                    No coupons found. <Link href="/admin/coupons/new" className="text-rose-deep underline">Create one</Link>
                   </td>
                 </tr>
               ) : (
@@ -238,13 +238,13 @@ export default function AdminCouponsPage() {
                   return (
                     <tr
                       key={coupon.id}
-                      className={`border-b border-surface-border hover:bg-surface-hover ${
+                      className={`border-b border-outline-variant hover:bg-blush-tint/40 ${
                         !coupon.isActive ? 'opacity-50' : ''
                       }`}
                     >
                       {/* Code */}
                       <td className="px-3 py-2.5">
-                        <span className="font-mono text-xs font-bold text-gray-900 bg-gray-50 border border-gray-200 px-2 py-0.5 rounded-sm">
+                        <span className="font-mono text-xs font-bold text-plum bg-cream border border-outline-variant px-2 py-0.5 rounded-sm">
                           {coupon.code}
                         </span>
                       </td>
@@ -266,17 +266,17 @@ export default function AdminCouponsPage() {
                           {formatValue(coupon.type, coupon.value)}
                         </span>
                         {coupon.maxDiscount && (
-                          <p className="text-[10px] text-gray-400">
+                          <p className="text-[10px] text-plum/55">
                             max {formatPrice(coupon.maxDiscount, PKR_CURRENCY)}
                           </p>
                         )}
                       </td>
 
                       {/* Min Order */}
-                      <td className="px-3 py-2.5 text-xs text-gray-600">
+                      <td className="px-3 py-2.5 text-xs text-plum/75">
                         {coupon.minOrderAmount
                           ? formatPrice(coupon.minOrderAmount, PKR_CURRENCY)
-                          : <span className="text-gray-300">—</span>}
+                          : <span className="text-plum/40">—</span>}
                       </td>
 
                       {/* Usage */}
@@ -287,14 +287,14 @@ export default function AdminCouponsPage() {
                       {/* Expiry */}
                       <td className="px-3 py-2.5">
                         {coupon.expiresAt ? (
-                          <span className={`text-xs ${expired ? 'text-red-600 font-semibold' : 'text-gray-600'}`}>
+                          <span className={`text-xs ${expired ? 'text-red-600 font-semibold' : 'text-plum/75'}`}>
                             {expired && '⚠ '}
                             {new Date(coupon.expiresAt).toLocaleDateString('en-PK', {
                               year: 'numeric', month: 'short', day: 'numeric',
                             })}
                           </span>
                         ) : (
-                          <span className="text-[10px] text-gray-300">No expiry</span>
+                          <span className="text-[10px] text-plum/40">No expiry</span>
                         )}
                       </td>
 
@@ -308,7 +308,7 @@ export default function AdminCouponsPage() {
                           {coupon.isActive ? (
                             <><ToggleRight className="w-5 h-5 text-green-600" /><span className="text-green-700 font-semibold">Active</span></>
                           ) : (
-                            <><ToggleLeft className="w-5 h-5 text-gray-400" /><span className="text-gray-500">Off</span></>
+                            <><ToggleLeft className="w-5 h-5 text-plum/55" /><span className="text-plum/65">Off</span></>
                           )}
                         </button>
                       </td>
@@ -318,14 +318,14 @@ export default function AdminCouponsPage() {
                         <div className="flex items-center gap-2">
                           <Link
                             href={`/admin/coupons/${coupon.id}/edit`}
-                            className="text-gray-400 hover:text-brand transition-colors"
+                            className="text-plum/55 hover:text-rose-deep transition-colors"
                             title="Edit"
                           >
                             <Edit className="w-3.5 h-3.5" />
                           </Link>
                           <button
                             onClick={() => deleteCoupon(coupon)}
-                            className="text-gray-400 hover:text-red-500 transition-colors"
+                            className="text-plum/55 hover:text-red-500 transition-colors"
                             title="Deactivate"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -342,15 +342,15 @@ export default function AdminCouponsPage() {
 
         {/* Pagination */}
         {meta.totalPages > 1 && (
-          <div className="flex items-center justify-between px-3 py-2.5 border-t border-surface-border bg-surface-page">
-            <p className="text-xs text-gray-500">
+          <div className="flex items-center justify-between px-3 py-2.5 border-t border-outline-variant bg-cream">
+            <p className="text-xs text-plum/65">
               {((meta.page - 1) * meta.limit) + 1}–{Math.min(meta.page * meta.limit, meta.total)} of {meta.total}
             </p>
             <div className="flex items-center gap-1">
               <button
                 onClick={() => router.push(`${pathname}?${buildQS({ page: String(meta.page - 1) })}`)}
                 disabled={meta.page <= 1}
-                className="w-7 h-7 flex items-center justify-center border border-surface-border rounded-sm text-gray-500 hover:border-brand hover:text-brand disabled:opacity-40"
+                className="w-7 h-7 flex items-center justify-center border border-outline-variant rounded-sm text-plum/65 hover:border-rose-deep hover:text-rose-deep disabled:opacity-40"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -367,8 +367,8 @@ export default function AdminCouponsPage() {
                     onClick={() => router.push(`${pathname}?${buildQS({ page: String(p) })}`)}
                     className={`w-7 h-7 text-xs rounded-sm border transition-colors ${
                       meta.page === p
-                        ? 'bg-brand border-brand text-white font-semibold'
-                        : 'border-surface-border text-gray-600 hover:border-brand hover:text-brand'
+                        ? 'bg-rose-deep border-rose-deep text-white font-semibold'
+                        : 'border-outline-variant text-plum/75 hover:border-rose-deep hover:text-rose-deep'
                     }`}
                   >
                     {p}
@@ -378,7 +378,7 @@ export default function AdminCouponsPage() {
               <button
                 onClick={() => router.push(`${pathname}?${buildQS({ page: String(meta.page + 1) })}`)}
                 disabled={meta.page >= meta.totalPages}
-                className="w-7 h-7 flex items-center justify-center border border-surface-border rounded-sm text-gray-500 hover:border-brand hover:text-brand disabled:opacity-40"
+                className="w-7 h-7 flex items-center justify-center border border-outline-variant rounded-sm text-plum/65 hover:border-rose-deep hover:text-rose-deep disabled:opacity-40"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>

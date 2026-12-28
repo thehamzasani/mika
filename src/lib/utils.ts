@@ -3,6 +3,7 @@ import { type ClassValue, clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import type { Currency, StockStatus } from '@/types'
 import type { PrismaClient } from '@prisma/client'
+import { brand } from '@/config/brand'
 
 // ─── Tailwind class merger ────────────────────────────────────────────────────
 
@@ -54,11 +55,11 @@ export function slugify(text: string): string {
 }
 
 // ─── Order number generation ──────────────────────────────────────────────────
-// Format: TB-YYYYMMDD-XXXX (e.g. TB-20240415-A3K9)
+// Format: <brand.orderPrefix>YYYYMMDD-XXXX (e.g. MK-20240415-A3K9)
 // Retries up to 5 times on collision
 
 export async function generateUniqueOrderNumber(
-  db: PrismaClient
+  db: Pick<PrismaClient, 'order'>
 ): Promise<string> {
   const CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // no ambiguous chars (0,O,1,I)
   const MAX_RETRIES = 5
@@ -70,7 +71,7 @@ export async function generateUniqueOrderNumber(
       CHARS[Math.floor(Math.random() * CHARS.length)]
     ).join('')
 
-    const orderNumber = `TB-${datePart}-${randomPart}`
+    const orderNumber = `${brand.orderPrefix}${datePart}-${randomPart}`
 
     const existing = await db.order.findUnique({
       where: { orderNumber },
@@ -83,7 +84,7 @@ export async function generateUniqueOrderNumber(
   }
 
   // Fallback: timestamp-based (virtually collision-proof)
-  return `TB-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
+  return `${brand.orderPrefix}${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`
 }
 
 // ─── Safe image access ────────────────────────────────────────────────────────

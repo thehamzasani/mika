@@ -24,7 +24,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { toast } from 'sonner'
-import { slugify, getProductImage } from '@/lib/utils'
+import { slugify } from '@/lib/utils'
 import { UploadButton } from '@uploadthing/react'
 import type { OurFileRouter } from '@/app/api/uploadthing/core'
 
@@ -181,14 +181,14 @@ export default function AdminCategoriesPage() {
 
     return (
       <>
-        <tr className="border-b border-surface-border hover:bg-surface-hover">
+        <tr className="border-b border-outline-variant hover:bg-blush-tint/40">
           <td className="px-4 py-3">
             <div className="flex items-center gap-2" style={{ paddingLeft: `${depth * 20}px` }}>
               {hasChildren ? (
                 <button
                   type="button"
                   onClick={() => toggleExpand(cat.id)}
-                  className="text-gray-400 hover:text-brand"
+                  className="text-plum/55 hover:text-rose-deep"
                 >
                   <ChevronRight
                     className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-90' : ''}`}
@@ -199,36 +199,36 @@ export default function AdminCategoriesPage() {
               )}
 
               {/* Image */}
-              <div className="w-8 h-8 border border-surface-border rounded bg-surface-hover flex items-center justify-center overflow-hidden flex-shrink-0">
+              <div className="w-8 h-8 border border-outline-variant rounded bg-blush-tint/40 flex items-center justify-center overflow-hidden flex-shrink-0">
                 {cat.image ? (
                   <Image src={cat.image} alt={cat.name} width={32} height={32} className="object-contain" />
                 ) : (
                   depth === 0
-                    ? <FolderOpen className="w-4 h-4 text-brand" />
-                    : <Folder className="w-3.5 h-3.5 text-gray-400" />
+                    ? <FolderOpen className="w-4 h-4 text-rose-deep" />
+                    : <Folder className="w-3.5 h-3.5 text-plum/55" />
                 )}
               </div>
 
               <div>
-                <p className={`text-sm font-semibold text-gray-900 ${depth > 0 ? 'font-normal text-gray-700' : ''}`}>
+                <p className={`text-sm font-semibold text-plum ${depth > 0 ? 'font-normal text-plum/85' : ''}`}>
                   {cat.name}
                 </p>
-                <p className="text-[11px] text-gray-400 font-mono">{cat.slug}</p>
+                <p className="text-[11px] text-plum/55 font-mono">{cat.slug}</p>
               </div>
             </div>
           </td>
           <td className="px-4 py-3">
             {cat.parentId === null ? (
-              <Badge className="bg-brand-muted text-brand border-0 text-[11px]">Parent</Badge>
+              <Badge className="bg-blush-tint text-rose-deep border-0 text-[11px]">Parent</Badge>
             ) : (
-              <Badge variant="outline" className="text-[11px] text-gray-500">Sub-category</Badge>
+              <Badge variant="outline" className="text-[11px] text-plum/65">Sub-category</Badge>
             )}
           </td>
-          <td className="px-4 py-3 text-sm text-gray-600">
+          <td className="px-4 py-3 text-sm text-plum/75">
             {cat._count.products} product{cat._count.products !== 1 ? 's' : ''}
           </td>
           <td className="px-4 py-3">
-            <p className="text-xs text-gray-500 max-w-xs truncate">
+            <p className="text-xs text-plum/65 max-w-xs truncate">
               {cat.description ?? '—'}
             </p>
           </td>
@@ -239,7 +239,7 @@ export default function AdminCategoriesPage() {
                   variant="ghost"
                   size="sm"
                   onClick={() => openCreate(cat.id)}
-                  className="h-7 px-2 text-xs text-gray-500 hover:text-brand hover:bg-brand-muted"
+                  className="h-7 px-2 text-xs text-plum/65 hover:text-rose-deep hover:bg-blush-tint"
                 >
                   <Plus className="w-3 h-3 mr-1" />
                   Sub
@@ -249,7 +249,7 @@ export default function AdminCategoriesPage() {
                 variant="ghost"
                 size="sm"
                 onClick={() => openEdit(cat)}
-                className="h-7 px-2 text-xs text-brand hover:bg-brand-muted"
+                className="h-7 px-2 text-xs text-rose-deep hover:bg-blush-tint"
               >
                 <Edit className="w-3.5 h-3.5" />
               </Button>
@@ -272,22 +272,19 @@ export default function AdminCategoriesPage() {
     )
   }
 
-  // Flatten categories for parentId select
-  const flatCategories = categories.flatMap(c => [c, ...(c.children ?? [])])
-
   return (
     <div className="p-6">
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Categories</h1>
-          <p className="text-sm text-gray-500 mt-0.5">
+          <h1 className="text-xl font-bold text-plum">Categories</h1>
+          <p className="text-sm text-plum/65 mt-0.5">
             {categories.length} parent categories
           </p>
         </div>
         <Button
           onClick={() => openCreate()}
-          className="bg-brand hover:bg-brand-dark text-white text-sm gap-2"
+          className="bg-rose-deep hover:bg-plum text-white text-sm gap-2"
         >
           <Plus className="w-4 h-4" />
           Add Category
@@ -295,22 +292,22 @@ export default function AdminCategoriesPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-surface-border rounded overflow-hidden">
+      <div className="bg-white border border-outline-variant rounded overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="bg-surface-page border-b border-surface-border">
-                <th className="px-4 py-2.5 text-left text-xs font-bold text-gray-500 uppercase tracking-wide">Category</th>
-                <th className="px-4 py-2.5 text-left text-xs font-bold text-gray-500 uppercase tracking-wide">Type</th>
-                <th className="px-4 py-2.5 text-left text-xs font-bold text-gray-500 uppercase tracking-wide">Products</th>
-                <th className="px-4 py-2.5 text-left text-xs font-bold text-gray-500 uppercase tracking-wide">Description</th>
-                <th className="px-4 py-2.5 text-right text-xs font-bold text-gray-500 uppercase tracking-wide">Actions</th>
+              <tr className="bg-cream border-b border-outline-variant">
+                <th className="px-4 py-2.5 text-left text-xs font-bold text-plum/65 uppercase tracking-wide">Category</th>
+                <th className="px-4 py-2.5 text-left text-xs font-bold text-plum/65 uppercase tracking-wide">Type</th>
+                <th className="px-4 py-2.5 text-left text-xs font-bold text-plum/65 uppercase tracking-wide">Products</th>
+                <th className="px-4 py-2.5 text-left text-xs font-bold text-plum/65 uppercase tracking-wide">Description</th>
+                <th className="px-4 py-2.5 text-right text-xs font-bold text-plum/65 uppercase tracking-wide">Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 Array.from({ length: 5 }).map((_, i) => (
-                  <tr key={i} className="border-b border-surface-border">
+                  <tr key={i} className="border-b border-outline-variant">
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Skeleton className="w-8 h-8 rounded" />
@@ -329,8 +326,8 @@ export default function AdminCategoriesPage() {
               ) : categories.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="text-center py-12">
-                    <FolderOpen className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-                    <p className="text-sm text-gray-500">No categories yet</p>
+                    <FolderOpen className="w-10 h-10 text-plum/40 mx-auto mb-3" />
+                    <p className="text-sm text-plum/65">No categories yet</p>
                     <Button variant="outline" size="sm" className="mt-3 text-xs" onClick={() => openCreate()}>
                       Create first category
                     </Button>
@@ -357,19 +354,19 @@ export default function AdminCategoriesPage() {
 
           <div className="space-y-4 py-2">
             <div>
-              <Label className="text-xs font-semibold text-gray-700 mb-1 block">
+              <Label className="text-xs font-semibold text-plum/85 mb-1 block">
                 Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 value={formData.name}
                 onChange={e => handleNameChange(e.target.value)}
                 placeholder="e.g. Laptops"
-                className="border-surface-border text-sm"
+                className="border-outline-variant text-sm"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-gray-700 mb-1 block">
+              <Label className="text-xs font-semibold text-plum/85 mb-1 block">
                 URL Slug <span className="text-red-500">*</span>
               </Label>
               <div className="flex gap-2">
@@ -377,14 +374,14 @@ export default function AdminCategoriesPage() {
                   value={formData.slug}
                   onChange={e => setFormData(prev => ({ ...prev, slug: e.target.value }))}
                   placeholder="laptops"
-                  className="border-surface-border text-sm font-mono"
+                  className="border-outline-variant text-sm font-mono"
                 />
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setFormData(prev => ({ ...prev, slug: slugify(prev.name) }))}
-                  className="text-xs whitespace-nowrap border-surface-border"
+                  className="text-xs whitespace-nowrap border-outline-variant"
                 >
                   Auto
                 </Button>
@@ -392,22 +389,22 @@ export default function AdminCategoriesPage() {
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-gray-700 mb-1 block">Description</Label>
+              <Label className="text-xs font-semibold text-plum/85 mb-1 block">Description</Label>
               <Input
                 value={formData.description}
                 onChange={e => setFormData(prev => ({ ...prev, description: e.target.value }))}
                 placeholder="Short description (optional)"
-                className="border-surface-border text-sm"
+                className="border-outline-variant text-sm"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-gray-700 mb-1 block">Parent Category</Label>
+              <Label className="text-xs font-semibold text-plum/85 mb-1 block">Parent Category</Label>
               <Select
                 value={formData.parentId ?? ''}
                 onValueChange={v => setFormData(prev => ({ ...prev, parentId: v || null }))}
               >
-                <SelectTrigger className="border-surface-border text-sm">
+                <SelectTrigger className="border-outline-variant text-sm">
                   <SelectValue placeholder="No parent (top-level category)" />
                 </SelectTrigger>
                 <SelectContent>
@@ -423,9 +420,9 @@ export default function AdminCategoriesPage() {
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-gray-700 mb-1 block">Category Image</Label>
+              <Label className="text-xs font-semibold text-plum/85 mb-1 block">Category Image</Label>
               {formData.image && (
-                <div className="relative w-16 h-16 border border-surface-border rounded mb-2 overflow-hidden bg-surface-hover">
+                <div className="relative w-16 h-16 border border-outline-variant rounded mb-2 overflow-hidden bg-blush-tint/40">
                   <Image src={formData.image} alt="Category" fill className="object-contain p-1" />
                   <button
                     type="button"
@@ -445,7 +442,7 @@ export default function AdminCategoriesPage() {
                   }}
                   onUploadError={err => {toast.error(`Upload failed: ${err.message}`)}}
                   appearance={{
-                    button: 'bg-brand hover:bg-brand-dark text-white text-xs px-3 py-1.5 rounded-sm',
+                    button: 'bg-rose-deep hover:bg-plum text-white text-xs px-3 py-1.5 rounded-sm',
                   }}
                 />
               )}
@@ -457,14 +454,14 @@ export default function AdminCategoriesPage() {
               variant="outline"
               onClick={closeDialog}
               disabled={saving}
-              className="text-sm border-surface-border"
+              className="text-sm border-outline-variant"
             >
               Cancel
             </Button>
             <Button
               onClick={handleSave}
               disabled={saving || !formData.name.trim()}
-              className="bg-brand hover:bg-brand-dark text-white text-sm"
+              className="bg-rose-deep hover:bg-plum text-white text-sm"
             >
               {saving ? (
                 <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />Saving...</>
@@ -482,7 +479,7 @@ export default function AdminCategoriesPage() {
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-red-600">Delete Category?</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-gray-600 py-2">
+          <p className="text-sm text-plum/75 py-2">
             This will permanently delete the category. This action cannot be undone.
             Categories with products or sub-categories cannot be deleted.
           </p>

@@ -1,8 +1,9 @@
 // src/emails/BankTransferInstructionsEmail.tsx
 import {
-  Body, Button, Container, Head, Heading, Hr, Html,
+  Body, Button, Container, Head, Heading, Html,
   Preview, Section, Text, Tailwind, Row, Column,
 } from '@react-email/components'
+import { brand } from '@/config/brand'
 
 interface BankTransferInstructionsEmailProps {
   orderNumber: string
@@ -32,98 +33,98 @@ export function BankTransferInstructionsEmail({
   return (
     <Html>
       <Head />
-      <Preview>Bank Transfer Instructions for Order {orderNumber} — TechBazaar PK</Preview>
+      <Preview>Bank Transfer Instructions for Order {orderNumber} — {brand.name}</Preview>
       <Tailwind>
-        <Body className="bg-gray-100 font-sans">
-          <Container className="bg-white max-w-xl mx-auto my-8 rounded-lg overflow-hidden">
-            <Section className="bg-[#1557a0] px-8 py-6">
-              <Heading className="text-white text-2xl font-bold m-0">
-                TechBazaar <span className="text-[#f97316]">PK</span>
+        <Body className="bg-[#FFF9F3] font-sans">
+          <Container className="bg-white max-w-xl mx-auto my-8 rounded-[24px] overflow-hidden">
+            <Section className="bg-[#4A2E4F] px-8 py-6">
+              <Heading className="text-[#FFF9F3] text-2xl font-bold m-0">
+                {brand.name}
               </Heading>
             </Section>
             <Section className="px-8 py-8">
-              <Heading className="text-gray-900 text-xl font-semibold mt-0">
+              <Heading className="text-[#4A2E4F] text-xl font-semibold mt-0">
                 Bank Transfer Instructions
               </Heading>
-              <Text className="text-gray-600 text-sm leading-6">
+              <Text className="text-[#735477] text-sm leading-6">
                 Hi {customerName}, thank you for your order! Please complete your payment using the bank details below.
               </Text>
 
               {/* Amount to transfer - highlighted */}
-              <Section className="bg-[#1557a0] rounded p-4 my-4 text-center">
-                <Text className="text-white text-xs m-0 mb-1">Transfer exactly this amount:</Text>
-                <Text className="text-white text-2xl font-bold m-0">{formatPKR(total)}</Text>
-                <Text className="text-white/70 text-xs m-0 mt-1">Order Reference: {orderNumber}</Text>
+              <Section className="bg-[#4A2E4F] rounded-[16px] p-4 my-4 text-center">
+                <Text className="text-[#FFF9F3]/80 text-xs m-0 mb-1">Transfer exactly this amount:</Text>
+                <Text className="text-[#FFF9F3] text-2xl font-bold m-0">{formatPKR(total)}</Text>
+                <Text className="text-[#FFF9F3]/70 text-xs m-0 mt-1">Order Reference: {orderNumber}</Text>
               </Section>
 
               {/* Bank Details */}
-              <Heading className="text-gray-900 text-sm font-semibold mt-6 mb-3">
+              <Heading className="text-[#4A2E4F] text-sm font-semibold mt-6 mb-3">
                 HBL Bank Account Details
               </Heading>
-              <Section className="bg-gray-50 rounded p-4">
+              <Section className="bg-[#FFECEE] rounded-[16px] p-4">
                 <Row className="mb-2">
                   <Column className="w-2/5">
-                    <Text className="text-gray-500 text-xs m-0">Account Title</Text>
+                    <Text className="text-[#8D6C91] text-xs m-0">Account Title</Text>
                   </Column>
                   <Column className="w-3/5">
-                    <Text className="text-gray-900 text-xs font-semibold m-0">{bankDetails.accountTitle}</Text>
+                    <Text className="text-[#4A2E4F] text-xs font-semibold m-0">{bankDetails.accountTitle}</Text>
                   </Column>
                 </Row>
                 <Row className="mb-2">
                   <Column className="w-2/5">
-                    <Text className="text-gray-500 text-xs m-0">Account Number</Text>
+                    <Text className="text-[#8D6C91] text-xs m-0">Account Number</Text>
                   </Column>
                   <Column className="w-3/5">
-                    <Text className="text-gray-900 text-xs font-semibold m-0 font-mono">{bankDetails.accountNumber}</Text>
+                    <Text className="text-[#4A2E4F] text-xs font-semibold m-0 font-mono">{bankDetails.accountNumber}</Text>
                   </Column>
                 </Row>
                 <Row className="mb-2">
                   <Column className="w-2/5">
-                    <Text className="text-gray-500 text-xs m-0">IBAN</Text>
+                    <Text className="text-[#8D6C91] text-xs m-0">IBAN</Text>
                   </Column>
                   <Column className="w-3/5">
-                    <Text className="text-gray-900 text-xs font-semibold m-0 font-mono">{bankDetails.iban}</Text>
+                    <Text className="text-[#4A2E4F] text-xs font-semibold m-0 font-mono">{bankDetails.iban}</Text>
                   </Column>
                 </Row>
                 <Row className="mb-2">
                   <Column className="w-2/5">
-                    <Text className="text-gray-500 text-xs m-0">Branch Code</Text>
+                    <Text className="text-[#8D6C91] text-xs m-0">Branch Code</Text>
                   </Column>
                   <Column className="w-3/5">
-                    <Text className="text-gray-900 text-xs font-semibold m-0">{bankDetails.branchCode}</Text>
+                    <Text className="text-[#4A2E4F] text-xs font-semibold m-0">{bankDetails.branchCode}</Text>
                   </Column>
                 </Row>
                 <Row>
                   <Column className="w-2/5">
-                    <Text className="text-gray-500 text-xs m-0">Branch Name</Text>
+                    <Text className="text-[#8D6C91] text-xs m-0">Branch Name</Text>
                   </Column>
                   <Column className="w-3/5">
-                    <Text className="text-gray-900 text-xs font-semibold m-0">{bankDetails.branchName}</Text>
+                    <Text className="text-[#4A2E4F] text-xs font-semibold m-0">{bankDetails.branchName}</Text>
                   </Column>
                 </Row>
               </Section>
 
               {/* Steps */}
-              <Heading className="text-gray-900 text-sm font-semibold mt-6 mb-3">
+              <Heading className="text-[#4A2E4F] text-sm font-semibold mt-6 mb-3">
                 Next Steps
               </Heading>
               <Section>
-                <Text className="text-gray-600 text-xs m-0 mb-2">
+                <Text className="text-[#735477] text-xs m-0 mb-2">
                   <strong>1.</strong> Transfer exactly <strong>{formatPKR(total)}</strong> to the account above.
                 </Text>
-                <Text className="text-gray-600 text-xs m-0 mb-2">
+                <Text className="text-[#735477] text-xs m-0 mb-2">
                   <strong>2.</strong> Use <strong>{orderNumber}</strong> as the transfer reference/remarks.
                 </Text>
-                <Text className="text-gray-600 text-xs m-0 mb-2">
+                <Text className="text-[#735477] text-xs m-0 mb-2">
                   <strong>3.</strong> Take a screenshot or photo of your payment receipt.
                 </Text>
-                <Text className="text-gray-600 text-xs m-0">
+                <Text className="text-[#735477] text-xs m-0">
                   <strong>4.</strong> Upload the proof in your order details page (button below).
                 </Text>
               </Section>
 
-              <Section className="bg-yellow-50 border border-yellow-200 rounded p-3 my-4">
-                <Text className="text-yellow-800 text-xs m-0">
+              <Section className="bg-[#FFEFCF] border border-[#FFE29A] rounded-[16px] p-3 my-4">
+                <Text className="text-[#3D2E00] text-xs m-0">
                   ⚠️ Your order will only be processed after we verify your payment proof. Please upload it within 24 hours.
                 </Text>
               </Section>
@@ -131,18 +132,18 @@ export function BankTransferInstructionsEmail({
               <Section className="text-center my-6">
                 <Button
                   href={`${process.env.NEXT_PUBLIC_APP_URL}/orders/${orderId}`}
-                  className="bg-[#1557a0] text-white font-semibold px-8 py-3 rounded text-sm no-underline"
+                  className="bg-[#F7B7C3] text-[#4A2E4F] font-bold px-8 py-3 rounded-full text-sm no-underline"
                 >
                   Upload Payment Proof
                 </Button>
               </Section>
             </Section>
-            <Section className="bg-gray-50 px-8 py-4">
-              <Text className="text-gray-400 text-xs text-center m-0">
-                Questions? Contact us at {process.env.NEXT_PUBLIC_STORE_EMAIL}
+            <Section className="bg-[#FFECEE] px-8 py-4">
+              <Text className="text-[#735477] text-xs text-center m-0">
+                Questions? Contact us at {brand.contact.email}
               </Text>
-              <Text className="text-gray-400 text-xs text-center m-0">
-                © {new Date().getFullYear()} TechBazaar PK
+              <Text className="text-[#735477] text-xs text-center m-0">
+                © {new Date().getFullYear()} {brand.name}
               </Text>
             </Section>
           </Container>

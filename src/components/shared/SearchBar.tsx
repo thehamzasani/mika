@@ -1,13 +1,12 @@
 // src/components/shared/SearchBar.tsx
 'use client'
 
-import { useState, useEffect, useRef, useCallback } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { Search, X } from 'lucide-react'
 import { useDebounce } from '@/hooks/useDebounce'
 import { getProductImage, formatPrice } from '@/lib/utils'
-import { PKR_CURRENCY } from '@/lib/constants'
 
 interface SearchResult {
   id: string
@@ -22,12 +21,14 @@ interface SearchBarProps {
   placeholder?: string
   className?: string
   onClose?: () => void
+  autoFocus?: boolean
 }
 
 export function SearchBar({
-  placeholder = 'Search products...',
+  placeholder = 'Search frocks and dresses...',
   className = '',
   onClose,
+  autoFocus = false,
 }: SearchBarProps) {
   const router = useRouter()
   const [query, setQuery] = useState('')
@@ -38,6 +39,10 @@ export function SearchBar({
   const inputRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const debouncedQuery = useDebounce(query, 300)
+
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus()
+  }, [autoFocus])
 
   // Fetch search results
   useEffect(() => {
@@ -129,11 +134,16 @@ export function SearchBar({
   }
 
   return (
-    <div ref={containerRef} className={`relative ${className}`}>
-      <form onSubmit={handleSubmit} className="flex">
+    <div ref={containerRef} className={`relative w-full ${className}`}>
+      <form onSubmit={handleSubmit} className="relative">
+        <Search
+          className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-outline"
+          aria-hidden="true"
+        />
         <input
           ref={inputRef}
-          type="text"
+          type="search"
+          role="combobox"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)
@@ -144,81 +154,81 @@ export function SearchBar({
             if (results.length > 0) setIsOpen(true)
           }}
           placeholder={placeholder}
-          className="flex-1 border border-surface-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-brand pr-8 bg-white"
+          className="w-full rounded-full border border-outline-variant bg-white py-2.5 pl-11 pr-11 text-body-md text-plum placeholder:text-outline focus:border-rose-deep focus:outline-none focus:ring-2 focus:ring-blush focus:ring-offset-2 focus:ring-offset-cream"
           autoComplete="off"
-          aria-label="Search products"
+          aria-label="Search frocks"
           aria-autocomplete="list"
           aria-expanded={isOpen}
+          aria-controls="search-results-listbox"
         />
         {query && (
           <button
             type="button"
             onClick={clearQuery}
-            className="absolute right-9 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            aria-label="Clear search"
+            className="absolute right-10 top-1/2 -translate-y-1/2 text-outline transition-colors hover:text-plum"
           >
-            <X className="w-3.5 h-3.5" />
+            <X className="size-4" />
           </button>
         )}
         <button
           type="submit"
-          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-brand transition-colors"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-plum transition-colors hover:text-rose-deep"
           aria-label="Search"
         >
           {isLoading ? (
-            <div className="w-3.5 h-3.5 border border-brand border-t-transparent rounded-full animate-spin" />
+            <span className="block size-4 animate-spin rounded-full border-2 border-rose-deep border-t-transparent" />
           ) : (
-            <Search className="w-3.5 h-3.5" />
+            <Search className="size-4" />
           )}
         </button>
       </form>
 
       {/* Dropdown results */}
       {isOpen && results.length > 0 && (
-        <div className="absolute top-full left-0 right-0 mt-1 bg-white border border-surface-border rounded shadow-lg z-50 overflow-hidden">
+        <div id="search-results-listbox" role="listbox" className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-2xl border border-outline-variant bg-white shadow-soft-lg">
           {results.map((result, i) => (
             <button
               key={result.id}
+              type="button"
               onClick={() => handleSelect(result)}
-              className={`w-full flex items-center gap-2.5 px-3 py-2.5 text-left transition-colors ${
-                i === activeIndex
-                  ? 'bg-brand-muted'
-                  : 'hover:bg-surface-hover'
-              } ${i > 0 ? 'border-t border-surface-border' : ''}`}
+              className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors ${
+                i === activeIndex ? 'bg-blush-tint' : 'hover:bg-blush-tint/60'
+              }`}
             >
-              {/* Product image */}
-              <div className="w-9 h-9 flex-shrink-0 border border-surface-border rounded bg-white overflow-hidden">
+              <div className="relative size-11 flex-shrink-0 overflow-hidden rounded-xl bg-blush-tint">
                 <Image
                   src={getProductImage([result.image])}
                   alt={result.name}
-                  width={36}
-                  height={36}
-                  className="object-contain w-full h-full p-0.5"
+                  fill
+                  sizes="44px"
+                  className="object-cover"
                 />
               </div>
 
-              {/* Info */}
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-gray-900 truncate">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-bold text-plum">
                   {result.name}
                 </p>
-                <p className="text-[10px] text-gray-400">{result.category.name}</p>
+                <p className="text-xs text-muted-foreground">
+                  {result.category.name}
+                </p>
               </div>
 
-              {/* Price */}
-              <p className="text-xs font-bold text-brand flex-shrink-0">
-                {formatPrice(result.price, PKR_CURRENCY)}
+              <p className="flex-shrink-0 text-sm font-bold text-plum tabular-nums">
+                {formatPrice(result.price)}
               </p>
             </button>
           ))}
 
-          {/* View all results */}
           <button
+            type="button"
             onClick={() => {
               setIsOpen(false)
               onClose?.()
               router.push(`/search?q=${encodeURIComponent(query)}`)
             }}
-            className="w-full px-3 py-2 text-xs text-brand font-semibold hover:bg-brand-muted border-t border-surface-border transition-colors text-center"
+            className="w-full border-t border-outline-variant bg-blush-tint/40 px-3 py-2.5 text-center text-xs font-bold text-rose-deep transition-colors hover:bg-blush-tint"
           >
             View all results for &quot;{query}&quot;
           </button>

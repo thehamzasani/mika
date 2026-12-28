@@ -1,15 +1,22 @@
 // src/app/(shop)/products/[slug]/page.tsx
-
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { db } from '@/lib/db'
 import { getProductImage } from '@/lib/utils'
-import { ProductImageGallery } from '@/components/product/ProductImageGallery'
-import { ProductInfo } from '@/components/product/ProductInfo'
+import { brand } from '@/config/brand'
+import { productCardSelect, toProductCardData } from '@/lib/catalog'
+import type {
+  ProductCardData,
+  ProductDetailData,
+  StorefrontSizeChartRow,
+  StorefrontSize,
+} from '@/types'
+import { ProductDetailClient } from '@/components/product/ProductDetailClient'
+import { ProductGrid } from '@/components/product/ProductGrid'
 import { ReviewSection } from '@/components/product/ReviewSection'
-import { ProductCard } from '@/components/product/ProductCard'
-import type { ProductCardData } from '@/types'
+import { SectionHeading } from '@/components/shared/SectionHeading'
+import { WavyDivider } from '@/components/shared/WavyDivider'
 
 interface ProductPageProps {
   params: { slug: string }
@@ -24,16 +31,45 @@ async function getProduct(slug: string) {
           id: true,
           name: true,
           slug: true,
-          parentId: true,
           parent: { select: { id: true, name: true, slug: true } },
         },
       },
-      brand: {
-        select: { id: true, name: true, slug: true, logo: true },
+      colors: {
+        where: { isActive: true },
+        orderBy: { sortOrder: 'asc' },
+        select: { id: true, name: true, hex: true, images: true, sortOrder: true },
       },
       variants: {
         where: { isActive: true },
         orderBy: [{ name: 'asc' }, { value: 'asc' }],
+        select: {
+          id: true,
+          colorId: true,
+          sizeId: true,
+          name: true,
+          value: true,
+          priceModifier: true,
+          stock: true,
+          sku: true,
+          size: {
+            select: { id: true, label: true, ageGroup: true, sortOrder: true },
+          },
+        },
+      },
+      sizeChart: {
+        select: {
+          id: true,
+          sizeId: true,
+          chest: true,
+          length: true,
+          unit: true,
+          size: { select: { label: true, sortOrder: true } },
+        },
+      },
+      occasions: {
+        select: {
+          occasion: { select: { id: true, name: true, slug: true } },
+        },
       },
       reviews: {
         orderBy: { createdAt: 'desc' },
@@ -48,89 +84,124 @@ async function getProduct(slug: string) {
 
   if (!product) return null
 
-  const ratingAgg = await db.review.aggregate({
-    where: { productId: product.id },
-    _avg: { rating: true },
-    _count: { rating: true },
-  })
+  const ratingAgg =
+    product._count.reviews > 0
+      ? await db.review.aggregate({
+          where: { productId: product.id },
+          _avg: { rating: true },
+        })
+      : null
 
-  const avgRating = ratingAgg._avg.rating
+  const avgRating = ratingAgg?._avg.rating
     ? Math.round(ratingAgg._avg.rating * 10) / 10
     : 0
 
-  return {
-    ...product,
+  // Unique ordered sizes that this frock is actually sold in
+  const sizeMap = new Map<string, StorefrontSize>()
+  for (const variant of product.variants) {
+    if (variant.size && !sizeMap.has(variant.size.id)) {
+      sizeMap.set(variant.size.id, {
+        id: variant.size.id,
+        label: variant.size.label,
+        ageGroup: variant.size.ageGroup,
+        sortOrder: variant.size.sortOrder,
+      })
+    }
+  }
+  const sizes = Array.from(sizeMap.values()).sort(
+    (a, b) => a.sortOrder - b.sortOrder
+  )
+
+  const data: ProductDetailData = {
+    id: product.id,
+    name: product.name,
+    slug: product.slug,
+    description: product.description,
+    fabric: product.fabric,
+    careInstructions: product.careInstructions,
+    sku: product.sku,
     price: Number(product.price),
     comparePrice: product.comparePrice ? Number(product.comparePrice) : null,
+    stock: product.stock,
+    images: product.images,
+    avgRating,
+    reviewCount: product._count.reviews,
+    category: product.category,
+    colors: product.colors,
+    sizes,
     variants: product.variants.map((v) => ({
-      ...v,
+      id: v.id,
+      colorId: v.colorId,
+      sizeId: v.sizeId,
+      name: v.name,
+      value: v.value,
       priceModifier: Number(v.priceModifier),
+      stock: v.stock,
+      sku: v.sku,
     })),
+    sizeChart: product.sizeChart
+      .map<StorefrontSizeChartRow>((row) => ({
+        id: row.id,
+        sizeId: row.sizeId,
+        label: row.size.label,
+        sortOrder: row.size.sortOrder,
+        chest: row.chest !== null ? Number(row.chest) : null,
+        length: row.length !== null ? Number(row.length) : null,
+        unit: row.unit,
+      }))
+      .sort((a, b) => a.sortOrder - b.sortOrder),
+    occasions: product.occasions.map((o) => o.occasion),
+  }
+
+  return {
+    product: data,
     reviews: product.reviews.map((r) => ({
-      ...r,
+      id: r.id,
+      rating: r.rating,
+      title: r.title,
+      body: r.body,
+      isVerified: r.isVerified,
+      createdAt: r.createdAt,
       user: {
-        ...r.user,
+        id: r.user.id,
+        name: r.user.name ?? 'Anonymous',
+        image: r.user.image,
         initial: r.user.name?.[0]?.toUpperCase() ?? '?',
       },
     })),
-    avgRating,
-    reviewCount: product._count.reviews,
   }
 }
 
 async function getRelatedProducts(
-  categoryId: string,
-  excludeId: string
+  product: ProductDetailData
 ): Promise<ProductCardData[]> {
+  // Prefer siblings from the same sub-category, then fill from the parent
   const raw = await db.product.findMany({
     where: {
-      categoryId,
-      id: { not: excludeId },
+      id: { not: product.id },
+      isActive: true,
+      stock: { gt: 0 },
+      categoryId: product.category.id,
+    },
+    take: 4,
+    orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+    select: productCardSelect,
+  })
+
+  if (raw.length >= 4) return raw.map(toProductCardData)
+
+  const fallback = await db.product.findMany({
+    where: {
+      id: { not: { in: [product.id, ...raw.map((r) => r.id)] } },
       isActive: true,
       stock: { gt: 0 },
     },
-    take: 4,
-    orderBy: { sold: 'desc' },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      price: true,
-      comparePrice: true,
-      images: true,
-      stock: true,
-      sold: true,
-      isFeatured: true,
-      createdAt: true,
-      brand: { select: { name: true } },
-      category: { select: { name: true, slug: true } },
-      _count: { select: { reviews: true } },
-      reviews: { select: { rating: true } },
-    },
+    take: 4 - raw.length,
+    orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+    select: productCardSelect,
   })
 
-  return raw.map((p) => {
-    const avgRating =
-      p.reviews.length > 0
-        ? p.reviews.reduce((s, r) => s + r.rating, 0) / p.reviews.length
-        : 0
-    return {
-      id: p.id,
-      name: p.name,
-      slug: p.slug,
-      price: Number(p.price),
-      comparePrice: p.comparePrice ? Number(p.comparePrice) : null,
-      images: p.images,
-      stock: p.stock,
-      sold: p.sold,
-      isFeatured: p.isFeatured,
-      createdAt: p.createdAt,
-      brand: p.brand,
-      category: p.category,
-      reviewCount: p._count.reviews,
-      avgRating: Math.round(avgRating * 10) / 10,
-    }
-  })
+  return [...raw, ...fallback].map(toProductCardData)
 }
 
 export async function generateMetadata({
@@ -138,12 +209,7 @@ export async function generateMetadata({
 }: ProductPageProps): Promise<Metadata> {
   const product = await db.product.findUnique({
     where: { slug: params.slug, isActive: true },
-    select: {
-      name: true,
-      description: true,
-      images: true,
-      brand: { select: { name: true } },
-    },
+    select: { name: true, description: true, images: true },
   })
 
   if (!product) return { title: 'Product Not Found' }
@@ -157,9 +223,9 @@ export async function generateMetadata({
     title: product.name,
     description,
     openGraph: {
-      title: `${product.name} | TechBazaar PK`,
+      title: `${product.name} | ${brand.name}`,
       description,
-      images: [{ url: ogImage, width: 800, height: 800, alt: product.name }],
+      images: [{ url: ogImage, width: 800, height: 1000, alt: product.name }],
     },
     alternates: {
       canonical: `${process.env.NEXT_PUBLIC_APP_URL}/products/${params.slug}`,
@@ -167,151 +233,129 @@ export async function generateMetadata({
   }
 }
 
-export async function generateStaticParams() {
-  const products = await db.product.findMany({
-    where: { isActive: true },
-    orderBy: { sold: 'desc' },
-    take: 50,
-    select: { slug: true },
-  })
-  return products.map((p) => ({ slug: p.slug }))
-}
+// Products are rendered on request (admin-managed catalogue, no build-time DB
+// dependency). See the storefront layout's `dynamic = 'force-dynamic'`.
 
 export default async function ProductPage({ params }: ProductPageProps) {
-  const [product, deliverySettings] = await Promise.all([
+  const [result, deliverySettings, codSettings] = await Promise.all([
     getProduct(params.slug),
     db.deliverySettings.findFirst({
-      select: { freeThreshold: true, defaultDaysMin: true, defaultDaysMax: true },
+      select: {
+        freeThreshold: true,
+        freeEnabled: true,
+        defaultDaysMin: true,
+        defaultDaysMax: true,
+      },
+    }),
+    db.codSettings.findFirst({
+      select: { enabled: true, customerNote: true },
     }),
   ])
 
-  if (!product) notFound()
+  if (!result) notFound()
 
-  const relatedProducts = await getRelatedProducts(
-    product.category.id,
-    product.id
-  )
+  const { product, reviews } = result
+  const relatedProducts = await getRelatedProducts(product)
 
-  const freeThreshold = deliverySettings
-    ? Number(deliverySettings.freeThreshold)
-    : 5000
-  const daysMin = deliverySettings?.defaultDaysMin ?? 3
-  const daysMax = deliverySettings?.defaultDaysMax ?? 7
+  const freeThreshold =
+    deliverySettings?.freeEnabled
+      ? Number(deliverySettings.freeThreshold)
+      : 0
+  const daysMin = deliverySettings?.defaultDaysMin ?? 2
+  const daysMax = deliverySettings?.defaultDaysMax ?? 4
+
+  const crumbs = [
+    { label: 'Home', href: '/' },
+    { label: "Girls' Frocks", href: '/products' },
+    ...(product.category.parent
+      ? [
+          {
+            label: product.category.parent.name,
+            href: `/category/${product.category.parent.slug}`,
+          },
+        ]
+      : []),
+    {
+      label: product.category.name,
+      href: `/category/${product.category.slug}`,
+    },
+  ]
 
   return (
-    <main className="bg-surface-page min-h-screen pb-16 md:pb-0">
-      <div className="max-w-screen-xl mx-auto px-3 md:px-6 lg:px-8 py-4">
+    <>
+      <div className="mx-auto max-w-container px-5 pb-12 pt-5 sm:px-6 md:pb-16 md:pt-7 lg:px-8">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-gray-400 mb-4">
-          <Link href="/" className="hover:text-brand transition-colors">
-            Home
-          </Link>
-          <span>/</span>
-          {product.category.parent && (
-            <>
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-plum/60"
+        >
+          {crumbs.map((crumb, index) => (
+            <span
+              key={`${crumb.href}-${index}`}
+              className="inline-flex items-center gap-1.5"
+            >
+              {index > 0 && <span aria-hidden="true">/</span>}
               <Link
-                href={`/category/${product.category.parent.slug}`}
-                className="hover:text-brand transition-colors"
+                href={crumb.href}
+                className="rounded-sm transition-colors hover:text-plum hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                {product.category.parent.name}
+                {crumb.label}
               </Link>
-              <span>/</span>
-            </>
-          )}
-          <Link
-            href={`/category/${product.category.slug}`}
-            className="hover:text-brand transition-colors"
-          >
-            {product.category.name}
-          </Link>
-          <span>/</span>
-          <span className="text-gray-700 font-medium line-clamp-1">
+            </span>
+          ))}
+          <span aria-hidden="true">/</span>
+          <span className="line-clamp-1 text-rose-deep" aria-current="page">
             {product.name}
           </span>
         </nav>
 
-        {/* ── Main product section ── */}
-        <div className="flex flex-col lg:flex-row gap-4 lg:gap-6">
-          {/* Image gallery — 60% on desktop */}
-          <div className="w-full lg:w-[58%]">
-            <ProductImageGallery
-              images={product.images}
-              productName={product.name}
-            />
-          </div>
+        <ProductDetailClient
+          product={product}
+          freeThreshold={freeThreshold}
+          daysMin={daysMin}
+          daysMax={daysMax}
+          codEnabled={codSettings?.enabled ?? true}
+          codNote={codSettings?.customerNote ?? null}
+        />
+      </div>
 
-          {/* Product info — 40% on desktop */}
-          <div className="w-full lg:w-[42%]">
-            <ProductInfo
-              product={{
-                id: product.id,
-                name: product.name,
-                slug: product.slug,
-                sku: product.sku,
-                price: product.price,
-                comparePrice: product.comparePrice,
-                stock: product.stock,
-                images: product.images,
-                specs: product.specs,
-                brand: product.brand
-                  ? { id: product.brand.id, name: product.brand.name, slug: product.brand.slug }
-                  : null,
-                variants: product.variants,
-                avgRating: product.avgRating,
-                reviewCount: product.reviewCount,
-              }}
-              freeThreshold={freeThreshold}
-              daysMin={daysMin}
-              daysMax={daysMax}
-            />
-          </div>
-        </div>
-
-        {/* ── Reviews ── */}
-        <div id="reviews" className="mt-6 lg:mt-8">
+      {/* Reviews — only shown once real reviews exist */}
+      {product.reviewCount > 0 && (
+        <section
+          id="reviews"
+          className="mx-auto max-w-container scroll-mt-24 px-5 pb-12 sm:px-6 lg:px-8"
+        >
           <ReviewSection
             productId={product.id}
             avgRating={product.avgRating}
             reviewCount={product.reviewCount}
-            initialReviews={product.reviews.map((r) => ({
-              id: r.id,
-              rating: r.rating,
-              title: r.title,
-              body: r.body,
-              isVerified: r.isVerified,
-              createdAt: r.createdAt,
-              user: {
-                id: r.user.id,
-                name: r.user.name ?? 'Anonymous',
-                image: r.user.image,
-                initial: r.user.initial,
-              },
-            }))}
+            initialReviews={reviews}
           />
-        </div>
+        </section>
+      )}
 
-        {/* ── Related Products ── */}
-        {relatedProducts.length > 0 && (
-          <div className="mt-6 lg:mt-8">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold text-gray-900 pl-2.5 border-l-[3px] border-brand">
-                Related Products
-              </h2>
-              <Link
-                href={`/category/${product.category.slug}`}
-                className="text-xs font-semibold text-brand hover:text-brand-dark"
-              >
-                View all
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-              {relatedProducts.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
+      {/* Related frocks */}
+      {relatedProducts.length > 0 && (
+        <>
+          <div className="bg-cream">
+            <WavyDivider tone="mint" />
           </div>
-        )}
-      </div>
-    </main>
+          <section className="bg-mint-tint pb-12 pt-8 md:pb-16">
+            <div className="mx-auto max-w-container px-5 sm:px-6 lg:px-8">
+              <SectionHeading
+                title="You May Also Like"
+                subtitle="More twirl-ready frocks from the Mika wardrobe."
+                actionLabel="View all frocks"
+                actionHref="/products"
+              />
+              <ProductGrid products={relatedProducts} />
+            </div>
+          </section>
+          <div className="bg-mint-tint">
+            <WavyDivider tone="blush" />
+          </div>
+        </>
+      )}
+    </>
   )
 }

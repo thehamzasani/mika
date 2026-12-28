@@ -1,59 +1,66 @@
 // src/components/layout/Navbar.tsx
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
 import { useSession, signOut } from 'next-auth/react'
 import {
-  ShoppingBag,
-  Heart,
   Search,
+  X,
+  Heart,
+  ShoppingBag,
   User,
   LogOut,
   Package,
   ChevronDown,
-  ShoppingCart,
+  Flower2,
+  LayoutDashboard,
 } from 'lucide-react'
-import { useUiStore } from '@/store/uiStore'
 import { useCartStore } from '@/store/cartStore'
-import { useCurrencyStore } from '@/store/currencyStore'
-import { CurrencySelector } from './CurrencySelector'
-import type { Category } from '@prisma/client'
+import { useWishlist } from '@/hooks/useWishlist'
 import { SearchBar } from '../shared/SearchBar'
+import { brand } from '@/config/brand'
 
-type CategoryWithChildren = Category & { children: Category[] }
+const NAV_LINKS = [
+  { label: 'New Arrivals', href: '/products?sort=newest' },
+  { label: 'Frocks', href: '/products' },
+  { label: 'Shop by Age', href: '/#shop-by-age' },
+  { label: 'Occasions', href: '/#occasions' },
+]
 
-interface NavbarProps {
-  categories: CategoryWithChildren[]
-}
+const iconButtonClass =
+  'relative inline-flex size-10 items-center justify-center rounded-full border border-outline-variant bg-white text-plum transition-colors duration-150 hover:bg-blush-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream'
 
-export function Navbar({ categories }: NavbarProps) {
-  const router = useRouter()
+export function Navbar() {
   const { data: session } = useSession()
-  const openCart = useUiStore((s) => s.openCart)
   const itemCount = useCartStore((s) => s.itemCount())
-  const selected = useCurrencyStore((s) => s.selected)
+  const { count: wishlistCount } = useWishlist()
 
-  const [searchQuery, setSearchQuery] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
-  const [selectedCategory, setSelectedCategory] = useState('')
   const [mounted, setMounted] = useState(false)
+  const accountRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  // Use 0 until client-side hydration is complete — prevents mismatch
-  const displayCount = mounted ? itemCount : 0
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (
+        accountRef.current &&
+        !accountRef.current.contains(e.target as Node)
+      ) {
+        setAccountOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [])
 
-  function handleSearch(e: React.FormEvent) {
-    e.preventDefault()
-    const q = searchQuery.trim()
-    if (!q) return
-    router.push(`/search?q=${encodeURIComponent(q)}`)
-    setSearchQuery('')
-  }
+  // Use 0 until client-side hydration completes — prevents badge mismatch
+  const displayCount = mounted ? itemCount : 0
+  const displayWishlist = mounted ? wishlistCount : 0
 
   function handleSignOut() {
     setAccountOpen(false)
@@ -61,179 +68,162 @@ export function Navbar({ categories }: NavbarProps) {
   }
 
   return (
-    <header className="bg-white border-b border-surface-border sticky top-0 z-40">
-
-      {/* ── DESKTOP (lg+) ─────────────────────────────────────────── */}
-      <div className="max-w-screen-xl mx-auto px-4 lg:px-8 hidden lg:flex items-center h-13 gap-4">
+    <header className="sticky top-0 z-40 border-b border-outline-variant bg-cream/95 backdrop-blur supports-[backdrop-filter]:bg-cream/90">
+      <div className="mx-auto flex h-16 max-w-container items-center justify-between gap-3 px-5 sm:px-6 lg:gap-6 lg:px-8">
         {/* Logo */}
-        <Link href="/" className="flex items-center gap-1.5 flex-shrink-0">
-          <div className="w-8 h-8 bg-brand rounded flex items-center justify-center">
-            <ShoppingBag className="w-4 h-4 text-white" />
-          </div>
-          <span className="text-base font-bold text-brand leading-none">
-            SaniTraders
-            <span className="text-accent">.</span>
-            <span className="text-gray-400 font-normal text-sm">PK</span>
+        <Link
+          href="/"
+          aria-label={`${brand.name} home`}
+          className="flex shrink-0 items-center gap-2 rounded-full pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+        >
+          <span className="inline-flex size-9 items-center justify-center rounded-full bg-blush text-plum sm:size-10">
+            <Flower2 className="size-5" aria-hidden="true" />
+          </span>
+          <span className="font-heading text-title-md font-semibold text-plum">
+            {brand.name}
           </span>
         </Link>
 
-        {/* Search bar */}
-        {/* <form
-          onSubmit={handleSearch}
-          className="flex-1 flex border-2 border-brand rounded overflow-hidden"
+        {/* Desktop primary nav */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden items-center gap-6 lg:flex xl:gap-8"
         >
-          <select
-            value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="text-xs px-2.5 py-0 border-r border-brand bg-brand-muted text-brand font-semibold focus:outline-none"
-            style={{ minWidth: 120 }}
-          >
-            <option value="">All Categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.slug}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search products..."
-            className="flex-1 px-3 py-2 text-sm focus:outline-none bg-white"
-          />
+          {NAV_LINKS.map((link) => (
+            <Link
+              key={link.label}
+              href={link.href}
+              className="rounded-full px-2 py-1 text-label-lg text-plum transition-colors duration-150 hover:text-rose-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
+
+        {/* Actions */}
+        <div className="flex shrink-0 items-center gap-2">
           <button
-            type="submit"
-            className="bg-accent hover:bg-orange-600 text-white font-semibold text-sm px-4 transition-colors"
+            type="button"
+            onClick={() => setSearchOpen((v) => !v)}
+            aria-label={searchOpen ? 'Close search' : 'Search frocks'}
+            aria-expanded={searchOpen}
+            className={iconButtonClass}
           >
-            Search
-          </button>
-        </form> */}
-
-         <div className="flex-1">
-          <SearchBar placeholder="Search products..." />
-        </div>
-
-        {/* Right icons */}
-        <div className="flex items-center gap-3 flex-shrink-0">
-          {mounted && selected.code !== 'PKR' && (
-            <span className="text-[10px] text-gray-400 hidden xl:block">
-              1 {selected.code} = Rs.{' '}
-              {Math.round(1 / selected.rate).toLocaleString('en-PK')}
-            </span>
-          )}
-
-          <div className="flex items-center bg-brand rounded px-1 py-0.5">
-            <CurrencySelector />
-          </div>
-
-          <Link
-            href="/wishlist"
-            className="relative p-1.5 text-gray-600 hover:text-brand transition-colors"
-            aria-label="Wishlist"
-          >
-            <Heart className="w-5 h-5" />
-          </Link>
-
-          {/* Cart */}
-          <button
-            onClick={openCart}
-            className="relative p-1.5 text-gray-600 hover:text-brand transition-colors"
-            aria-label={`Cart, ${displayCount} items`}
-          >
-            <ShoppingCart className="w-5 h-5" />
-            {displayCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center leading-none">
-                {displayCount > 99 ? '99' : displayCount}
-              </span>
+            {searchOpen ? (
+              <X className="size-5" aria-hidden="true" />
+            ) : (
+              <Search className="size-5" aria-hidden="true" />
             )}
           </button>
 
-          {/* Account dropdown */}
-          <div className="relative">
-            <button
-              onClick={() => setAccountOpen(!accountOpen)}
-              className="flex items-center gap-1 text-gray-600 hover:text-brand text-sm transition-colors p-1.5"
-              aria-expanded={accountOpen}
-            >
-              {session?.user?.image ? (
-                <img
-                  src={session.user.image}
-                  alt=""
-                  className="w-6 h-6 rounded-full"
-                />
-              ) : (
-                <User className="w-5 h-5" />
-              )}
-              <span className="text-xs font-semibold hidden xl:block">
-                {session?.user?.name?.split(' ')[0] ?? 'Account'}
+          <Link
+            href="/wishlist"
+            aria-label={`Wishlist${
+              displayWishlist > 0 ? `, ${displayWishlist} items` : ''
+            }`}
+            className={iconButtonClass}
+          >
+            <Heart className="size-5" aria-hidden="true" />
+            {displayWishlist > 0 && (
+              <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-blush px-1 text-[10px] font-bold leading-none text-plum tabular-nums">
+                {displayWishlist > 99 ? '99+' : displayWishlist}
               </span>
-              <ChevronDown className="w-3 h-3" />
+            )}
+          </Link>
+
+          <Link
+            href="/bag"
+            aria-label={`Shopping bag${displayCount > 0 ? `, ${displayCount} items` : ''}`}
+            className={iconButtonClass}
+          >
+            <ShoppingBag className="size-5" aria-hidden="true" />
+            {displayCount > 0 && (
+              <span className="absolute -right-1 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-plum px-1 text-[10px] font-bold leading-none text-cream tabular-nums">
+                {displayCount > 99 ? '99+' : displayCount}
+              </span>
+            )}
+          </Link>
+
+          {/* Account menu — desktop */}
+          <div ref={accountRef} className="relative hidden lg:block">
+            <button
+              type="button"
+              onClick={() => setAccountOpen((v) => !v)}
+              aria-expanded={accountOpen}
+              aria-label="Account menu"
+              className="inline-flex h-10 items-center gap-1 rounded-full border border-outline-variant bg-white px-3 text-plum transition-colors duration-150 hover:bg-blush-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+            >
+              <User className="size-5" aria-hidden="true" />
+              <ChevronDown className="size-3.5" aria-hidden="true" />
             </button>
 
             {accountOpen && (
-              <div className="absolute top-full right-0 mt-1 bg-white border border-surface-border rounded shadow-lg z-50 min-w-[160px] py-1">
+              <div className="absolute right-0 top-full z-50 mt-2 w-56 overflow-hidden rounded-2xl border border-outline-variant bg-white p-1.5 shadow-soft-lg">
                 {session?.user ? (
                   <>
-                    <div className="px-3 py-2 border-b border-surface-border">
-                      <p className="text-xs font-semibold text-gray-900 truncate">
+                    <div className="px-3 py-2">
+                      <p className="truncate text-sm font-bold text-plum">
                         {session.user.name}
                       </p>
-                      <p className="text-[10px] text-gray-400 truncate">
+                      <p className="truncate text-xs text-muted-foreground">
                         {session.user.email}
                       </p>
                     </div>
                     <Link
                       href="/account"
                       onClick={() => setAccountOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 text-xs text-gray-700 hover:bg-brand-muted hover:text-brand transition-colors"
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-plum transition-colors hover:bg-blush-tint"
                     >
-                      <User className="w-3.5 h-3.5" />
+                      <User className="size-4" aria-hidden="true" />
                       My Account
                     </Link>
                     <Link
                       href="/orders"
                       onClick={() => setAccountOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 text-xs text-gray-700 hover:bg-brand-muted hover:text-brand transition-colors"
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-plum transition-colors hover:bg-blush-tint"
                     >
-                      <Package className="w-3.5 h-3.5" />
+                      <Package className="size-4" aria-hidden="true" />
                       My Orders
                     </Link>
                     {session.user.role === 'ADMIN' && (
                       <Link
                         href="/admin"
                         onClick={() => setAccountOpen(false)}
-                        className="flex items-center gap-2 px-3 py-2 text-xs text-brand font-semibold hover:bg-brand-muted transition-colors"
+                        className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-plum transition-colors hover:bg-blush-tint"
                       >
+                        <LayoutDashboard className="size-4" aria-hidden="true" />
                         Admin Panel
                       </Link>
                     )}
-                    <div className="border-t border-surface-border mt-1">
-                      <button
-                        onClick={handleSignOut}
-                        className="flex items-center gap-2 w-full px-3 py-2 text-xs text-red-600 hover:bg-red-50 transition-colors"
-                      >
-                        <LogOut className="w-3.5 h-3.5" />
-                        Sign out
-                      </button>
-                    </div>
+                    <div className="my-1 border-t border-outline-variant" />
+                    <button
+                      type="button"
+                      onClick={handleSignOut}
+                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold text-status-error transition-colors hover:bg-red-50"
+                    >
+                      <LogOut className="size-4" aria-hidden="true" />
+                      Sign out
+                    </button>
                   </>
                 ) : (
                   <>
                     <Link
                       href="/login"
                       onClick={() => setAccountOpen(false)}
-                      className="block px-3 py-2 text-xs text-gray-700 hover:bg-brand-muted hover:text-brand transition-colors font-semibold"
+                      className="block rounded-xl px-3 py-2 text-sm font-bold text-plum transition-colors hover:bg-blush-tint"
                     >
                       Sign in
                     </Link>
                     <Link
                       href="/register"
                       onClick={() => setAccountOpen(false)}
-                      className="block px-3 py-2 text-xs text-brand hover:bg-brand-muted transition-colors"
+                      className="block rounded-xl px-3 py-2 text-sm font-semibold text-plum transition-colors hover:bg-blush-tint"
                     >
                       Create account
                     </Link>
+                    <p className="px-3 pb-1 pt-1 text-[11px] leading-snug text-muted-foreground">
+                      Guest checkout is always available.
+                    </p>
                   </>
                 )}
               </div>
@@ -242,131 +232,17 @@ export function Navbar({ categories }: NavbarProps) {
         </div>
       </div>
 
-      {/* ── TABLET (md only) ──────────────────────────────────────── */}
-      <div className="max-w-screen-xl mx-auto px-4 hidden md:flex lg:hidden items-center h-13 gap-3">
-        <Link href="/" className="flex items-center gap-1.5 flex-shrink-0">
-          <div className="w-7 h-7 bg-brand rounded flex items-center justify-center">
-            <ShoppingBag className="w-4 h-4 text-white" />
-          </div>
-          <span className="text-sm font-bold text-brand">TechBazaar</span>
-        </Link>
-
-        {/* <form
-          onSubmit={handleSearch}
-          className="flex-1 flex border border-brand rounded overflow-hidden"
-        >
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search products..."
-            className="flex-1 px-3 py-2 text-sm focus:outline-none bg-white"
+      {/* Expandable pill search */}
+      {searchOpen && (
+        <div className="mx-auto max-w-container px-5 pb-4 sm:px-6 lg:px-8">
+          <SearchBar
+            autoFocus
+            placeholder="Search tulle frocks, smocked dresses..."
+            onClose={() => setSearchOpen(false)}
+            className="mx-auto max-w-xl"
           />
-          <button
-            type="submit"
-            className="bg-brand hover:bg-brand-dark text-white px-3 transition-colors"
-          >
-            <Search className="w-4 h-4" />
-          </button>
-        </form> */}
-
-        <div className="flex-1">
-          <SearchBar placeholder="Search products..." />
         </div>
-
-        <div className="flex items-center gap-2">
-          <Link href="/wishlist" className="p-1.5 text-gray-600 hover:text-brand" aria-label="Wishlist">
-            <Heart className="w-5 h-5" />
-          </Link>
-          <button onClick={openCart} className="relative p-1.5 text-gray-600 hover:text-brand" aria-label="Cart">
-            <ShoppingCart className="w-5 h-5" />
-            {displayCount > 0 && (
-              <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                {displayCount > 99 ? '99' : displayCount}
-              </span>
-            )}
-          </button>
-          {session?.user ? (
-            <Link href="/account" className="flex items-center gap-1 text-xs text-gray-600 hover:text-brand p-1.5">
-              <User className="w-4 h-4" />
-              <span className="font-semibold">{session.user.name?.split(' ')[0]}</span>
-            </Link>
-          ) : (
-            <Link href="/login" className="text-xs font-semibold text-brand px-2 py-1 border border-brand rounded-sm hover:bg-brand hover:text-white transition-colors">
-              Login
-            </Link>
-          )}
-        </div>
-      </div>
-
-      {/* ── MOBILE (< md) ─────────────────────────────────────────── */}
-      <div className="md:hidden">
-        <div className="flex items-center h-12 px-3 gap-2">
-          <Link href="/" className="flex items-center gap-1.5 flex-1">
-            <div className="w-7 h-7 bg-brand rounded flex items-center justify-center">
-              <ShoppingBag className="w-4 h-4 text-white" />
-            </div>
-            <span className="text-sm font-bold text-brand">
-              TechBazaar<span className="text-accent">.</span>PK
-            </span>
-          </Link>
-
-          <Link href="/wishlist" className="p-2 text-gray-600" aria-label="Wishlist">
-            <Heart className="w-5 h-5" />
-          </Link>
-
-          <button
-            onClick={openCart}
-            className="relative p-2 text-gray-600"
-            aria-label="Cart"
-          >
-            <ShoppingCart className="w-5 h-5" />
-            {displayCount > 0 && (
-              <span className="absolute top-0.5 right-0.5 bg-red-500 text-white text-[8px] font-bold rounded-full w-3.5 h-3.5 flex items-center justify-center">
-                {displayCount > 9 ? '9+' : displayCount}
-              </span>
-            )}
-          </button>
-        </div>
-
-        {/* <form onSubmit={handleSearch} className="flex px-3 pb-2 gap-2">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search products..."
-            className="flex-1 border border-surface-border rounded-sm px-3 py-2 text-sm focus:outline-none focus:border-brand"
-          />
-          <button type="submit" className="bg-brand text-white px-3 rounded-sm">
-            <Search className="w-4 h-4" />
-          </button>
-        </form> */}
-
-        <div className="px-3 pb-2">
-          <SearchBar placeholder="Search products..." />
-        </div>
-      </div>
-
-      {/* ── CATEGORY BAR (md+) ────────────────────────────────────── */}
-      <div className="hidden md:flex bg-brand h-9 overflow-x-auto scrollbar-hide">
-        <div className="flex items-center max-w-screen-xl mx-auto px-4 lg:px-8">
-          <Link
-            href="/products"
-            className="px-3 h-9 flex items-center text-xs font-semibold text-white border-r border-white/20 hover:bg-white/10 whitespace-nowrap bg-white/10 flex-shrink-0"
-          >
-            All Categories
-          </Link>
-          {categories.map((cat) => (
-            <Link
-              key={cat.id}
-              href={`/category/${cat.slug}`}
-              className="px-3 h-9 flex items-center text-xs text-white border-r border-white/20 hover:bg-white/10 whitespace-nowrap flex-shrink-0"
-            >
-              {cat.name}
-            </Link>
-          ))}
-        </div>
-      </div>
+      )}
     </header>
   )
 }

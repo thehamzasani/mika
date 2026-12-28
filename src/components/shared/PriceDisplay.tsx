@@ -1,70 +1,57 @@
 // src/components/shared/PriceDisplay.tsx
-'use client'
-
-import { useCurrencyStore } from '@/store/currencyStore'
 import { formatPrice } from '@/lib/utils'
-import { PKR_CURRENCY } from '@/lib/constants'
 
 interface PriceDisplayProps {
-  price: number        // PKR amount
+  price: number // PKR amount
   comparePrice?: number | null
   size?: 'sm' | 'md' | 'lg'
   showSave?: boolean
 }
 
+/**
+ * Displays a price in Pakistani Rupees (Rs.). Mika is a PKR-only store.
+ */
 export function PriceDisplay({
   price,
   comparePrice,
   size = 'sm',
   showSave = true,
 }: PriceDisplayProps) {
-  const selected = useCurrencyStore((s) => s.selected)
-
   const priceClass =
     size === 'lg'
-      ? 'text-xl font-bold text-brand'
+      ? 'text-2xl font-bold text-plum'
       : size === 'md'
-        ? 'text-base font-bold text-brand'
-        : 'text-sm font-bold text-brand'
+        ? 'text-lg font-bold text-plum'
+        : 'text-sm font-bold text-plum'
 
   const comparePriceClass =
     size === 'lg'
-      ? 'text-sm text-gray-400 line-through'
-      : 'text-[10px] text-gray-400 line-through'
+      ? 'text-sm text-outline line-through'
+      : 'text-xs text-outline line-through'
 
   const saveClass =
     size === 'lg'
-      ? 'text-xs font-semibold text-green-600'
-      : 'text-[10px] font-semibold text-green-600'
-
-  // const savingPKR =
-  //   comparePrice && comparePrice > price ? comparePrice - price : 0
+      ? 'text-xs font-semibold text-status-success'
+      : 'text-[11px] font-semibold text-status-success'
 
   const hasValidComparePrice =
     typeof comparePrice === 'number' && comparePrice > price
 
-  const savingPKR = hasValidComparePrice
-    ? comparePrice - price
-    : 0
+  const savingPKR = hasValidComparePrice ? comparePrice - price : 0
 
   return (
     <div className="space-y-0.5">
       <div className="flex items-baseline gap-1.5 flex-wrap">
-        <span className={priceClass}>{formatPrice(price, selected)}</span>
-        {/* {comparePrice && comparePrice > price && (
-          <span className={comparePriceClass}>
-            {formatPrice(comparePrice, selected)}
-          </span>
-        )} */}
+        <span className={`${priceClass} tabular-nums`}>{formatPrice(price)}</span>
         {hasValidComparePrice && (
-          <span className={comparePriceClass}>
-            {formatPrice(comparePrice, selected)}
+          <span className={`${comparePriceClass} tabular-nums`}>
+            {formatPrice(comparePrice)}
           </span>
         )}
       </div>
       {showSave && savingPKR > 0 && (
-        <p className={saveClass}>
-          You save {formatPrice(savingPKR, PKR_CURRENCY)}
+        <p className={`${saveClass} tabular-nums`}>
+          You save {formatPrice(savingPKR)}
         </p>
       )}
     </div>

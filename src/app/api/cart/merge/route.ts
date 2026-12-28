@@ -3,8 +3,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import type { ApiResponse } from '@/types'
+import { brand } from '@/config/brand'
 
-const SESSION_COOKIE = 'tb_session_id'
+const SESSION_COOKIE = brand.storageKeys.session
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   try {

@@ -59,6 +59,11 @@ export interface ShippingAddress {
 
 // ─── Product types ────────────────────────────────────────────────────────────
 
+export interface ProductCardColor {
+  name: string
+  hex: string
+}
+
 export interface ProductCardData {
   id: string
   name: string
@@ -74,6 +79,75 @@ export interface ProductCardData {
   category: { name: string; slug: string }
   avgRating: number
   reviewCount: number
+  /** Per-colour swatches for the product card */
+  colors?: ProductCardColor[]
+  /** Available size labels, ordered smallest to largest */
+  sizes?: string[]
+  /** True when the product is sold as colour × size variants */
+  hasVariants?: boolean
+}
+
+export interface StorefrontColor {
+  id: string
+  name: string
+  hex: string
+  images: string[]
+  sortOrder: number
+}
+
+export interface StorefrontSize {
+  id: string
+  label: string
+  ageGroup: string
+  sortOrder: number
+}
+
+export interface StorefrontVariant {
+  id: string
+  colorId: string | null
+  sizeId: string | null
+  name: string
+  value: string
+  priceModifier: number
+  stock: number
+  sku: string | null
+}
+
+export interface StorefrontSizeChartRow {
+  id: string
+  sizeId: string
+  label: string
+  sortOrder: number
+  chest: number | null
+  length: number | null
+  unit: string
+}
+
+export interface ProductDetailData {
+  id: string
+  name: string
+  slug: string
+  description: string
+  fabric: string | null
+  careInstructions: string | null
+  sku: string
+  price: number
+  comparePrice: number | null
+  stock: number
+  images: string[]
+  avgRating: number
+  reviewCount: number
+  category: {
+    id: string
+    name: string
+    slug: string
+    parent: { id: string; name: string; slug: string } | null
+  }
+  colors: StorefrontColor[]
+  sizes: StorefrontSize[]
+  variants: StorefrontVariant[]
+  sizeChart: StorefrontSizeChartRow[]
+  occasions: { id: string; name: string; slug: string }[]
 }
 
 export type ProductWithRelations = Product & {

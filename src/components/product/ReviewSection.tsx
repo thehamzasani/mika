@@ -57,7 +57,7 @@ Record<number, number>
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [submitSuccess, setSubmitSuccess] = useState(false)
-  const [alreadyReviewed, setAlreadyReviewed] = useState(false)
+  const [alreadyReviewed] = useState(false)
   const [purchaseRequired, setPurchaseRequired] = useState(false)
 
   // Load rating breakdown on mount

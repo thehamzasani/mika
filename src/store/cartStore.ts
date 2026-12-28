@@ -4,6 +4,7 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import type { AppliedCoupon } from '@/types'
+import { brand } from '@/config/brand'
 
 export interface CartItemData {
   id: string
@@ -22,6 +23,7 @@ export interface CartItemData {
 interface CartStore {
   items: CartItemData[]
   appliedCoupon: AppliedCoupon | null
+  giftNote: string
 
   addItem: (item: Omit<CartItemData, 'id'> & { id?: string }) => void
   removeItem: (productId: string, variantId?: string | null) => void
@@ -30,6 +32,7 @@ interface CartStore {
   clearCart: () => void
   setAppliedCoupon: (coupon: AppliedCoupon) => void
   removeAppliedCoupon: () => void
+  setGiftNote: (note: string) => void
 
   itemCount: () => number
   subtotal: () => number
@@ -42,6 +45,7 @@ export const useCartStore = create<CartStore>()(
     (set, get) => ({
       items: [],
       appliedCoupon: null,
+      giftNote: '',
 
       addItem: (item) => {
         set((state) => {
@@ -107,9 +111,10 @@ export const useCartStore = create<CartStore>()(
         }))
       },
 
-      clearCart: () => set({ items: [], appliedCoupon: null }),
+      clearCart: () => set({ items: [], appliedCoupon: null, giftNote: '' }),
       setAppliedCoupon: (coupon) => set({ appliedCoupon: coupon }),
       removeAppliedCoupon: () => set({ appliedCoupon: null }),
+      setGiftNote: (note) => set({ giftNote: note }),
 
       itemCount: () => get().items.reduce((sum, item) => sum + item.quantity, 0),
 
@@ -129,7 +134,7 @@ export const useCartStore = create<CartStore>()(
       total: () => Math.max(0, get().subtotal() - get().discountAmount()),
     }),
     {
-      name: 'tb-cart',
+      name: brand.storageKeys.cart,
       storage: createJSONStorage(() => localStorage),
     }
   )

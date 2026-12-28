@@ -8,6 +8,7 @@ import { OrderShippedEmail } from '@/emails/OrderShippedEmail'
 import { OrderDeliveredEmail } from '@/emails/OrderDeliveredEmail'
 import { OrderCancelledEmail } from '@/emails/OrderCancelledEmail'
 import React from 'react'
+import { brand } from '@/config/brand'
 
 // ─── Type helpers ──────────────────────────────────────────────────────────────
 
@@ -57,7 +58,7 @@ export async function sendWelcomeEmail(user: {
 }): Promise<void> {
   const result = await sendEmail({
     to: user.email,
-    subject: 'Welcome to TechBazaar PK!',
+    subject: `Welcome to ${brand.name}!`,
     react: React.createElement(WelcomeEmail, {
       name: user.name ?? 'there',
       email: user.email,

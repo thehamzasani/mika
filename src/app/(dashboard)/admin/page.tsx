@@ -78,9 +78,9 @@ function RevenueTooltip({ active, payload, label }: {
 }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-white border border-surface-border rounded shadow-md px-3 py-2 text-xs">
-      <p className="text-gray-500 mb-0.5">{label}</p>
-      <p className="font-bold text-brand">{formatRevenue(payload[0]?.value ?? 0)}</p>
+    <div className="bg-white border border-outline-variant rounded shadow-md px-3 py-2 text-xs">
+      <p className="text-plum/65 mb-0.5">{label}</p>
+      <p className="font-bold text-rose-deep">{formatRevenue(payload[0]?.value ?? 0)}</p>
     </div>
   )
 }
@@ -104,16 +104,16 @@ export default function AdminDashboard() {
       <div className="p-4 md:p-6 pt-16 lg:pt-6 space-y-4">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-white border border-surface-border rounded p-4">
+            <div key={i} className="bg-white border border-outline-variant rounded p-4">
               <div className="h-3 w-20 bg-gray-200 rounded animate-pulse mb-3" />
               <div className="h-7 w-28 bg-gray-200 rounded animate-pulse mb-2" />
-              <div className="h-3 w-16 bg-gray-100 rounded animate-pulse" />
+              <div className="h-3 w-16 bg-blush-tint/50 rounded animate-pulse" />
             </div>
           ))}
         </div>
-        <div className="bg-white border border-surface-border rounded p-4">
+        <div className="bg-white border border-outline-variant rounded p-4">
           <div className="h-4 w-32 bg-gray-200 rounded animate-pulse mb-4" />
-          <div className="h-56 bg-gray-100 rounded animate-pulse" />
+          <div className="h-56 bg-blush-tint/50 rounded animate-pulse" />
         </div>
       </div>
     )
@@ -121,7 +121,7 @@ export default function AdminDashboard() {
 
   if (!stats) {
     return (
-      <div className="p-4 md:p-6 pt-16 lg:pt-6 text-center text-xs text-gray-400">
+      <div className="p-4 md:p-6 pt-16 lg:pt-6 text-center text-xs text-plum/55">
         Failed to load dashboard stats.
       </div>
     )
@@ -132,8 +132,8 @@ export default function AdminDashboard() {
 
       {/* Page title */}
       <div>
-        <h1 className="text-lg font-bold text-gray-900">Dashboard</h1>
-        <p className="text-xs text-gray-400">Overview of your store performance</p>
+        <h1 className="text-lg font-bold text-plum">Dashboard</h1>
+        <p className="text-xs text-plum/55">Overview of your store performance</p>
       </div>
 
       {/* ── 4 Stat Cards ── */}
@@ -175,18 +175,18 @@ export default function AdminDashboard() {
       {/* ── Charts Row ── */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Revenue line chart — 2/3 width */}
-        <div className="lg:col-span-2 bg-white border border-surface-border rounded p-4">
+        <div className="lg:col-span-2 bg-white border border-outline-variant rounded p-4">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-bold text-gray-900 pl-2.5 border-l-[3px] border-brand">
+            <h2 className="text-sm font-bold text-plum pl-2.5 border-l-[3px] border-rose-deep">
               Revenue (Last 30 Days)
             </h2>
-            <span className="text-xs text-gray-400">
+            <span className="text-xs text-plum/55">
               Total: {formatRevenue(stats.monthRevenue)}
             </span>
           </div>
 
           {stats.revenueByDay.length === 0 ? (
-            <div className="h-52 flex items-center justify-center text-xs text-gray-400">
+            <div className="h-52 flex items-center justify-center text-xs text-plum/55">
               No revenue data yet
             </div>
           ) : (
@@ -227,13 +227,13 @@ export default function AdminDashboard() {
         </div>
 
         {/* Orders by status pie — 1/3 width */}
-        <div className="bg-white border border-surface-border rounded p-4">
-          <h2 className="text-sm font-bold text-gray-900 pl-2.5 border-l-[3px] border-brand mb-4">
+        <div className="bg-white border border-outline-variant rounded p-4">
+          <h2 className="text-sm font-bold text-plum pl-2.5 border-l-[3px] border-rose-deep mb-4">
             Orders by Status
           </h2>
 
           {stats.ordersByStatus.length === 0 ? (
-            <div className="h-52 flex items-center justify-center text-xs text-gray-400">
+            <div className="h-52 flex items-center justify-center text-xs text-plum/55">
               No orders yet
             </div>
           ) : (
@@ -284,11 +284,11 @@ export default function AdminDashboard() {
                           className="w-2 h-2 rounded-full flex-shrink-0"
                           style={{ backgroundColor: STATUS_COLORS[entry.status] ?? '#9ca3af' }}
                         />
-                        <span className="text-gray-600">
+                        <span className="text-plum/75">
                           {statusInfo?.label ?? entry.status}
                         </span>
                       </div>
-                      <span className="font-semibold text-gray-900">{entry.count}</span>
+                      <span className="font-semibold text-plum">{entry.count}</span>
                     </div>
                   )
                 })}
@@ -301,31 +301,31 @@ export default function AdminDashboard() {
       {/* ── Tables Row ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Top Products */}
-        <div className="bg-white border border-surface-border rounded">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-surface-border">
-            <h2 className="text-sm font-bold text-gray-900 pl-2.5 border-l-[3px] border-brand">
+        <div className="bg-white border border-outline-variant rounded">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-outline-variant">
+            <h2 className="text-sm font-bold text-plum pl-2.5 border-l-[3px] border-rose-deep">
               Top Products
             </h2>
             <Link
               href="/admin/products"
-              className="text-[10px] text-brand font-semibold hover:text-brand-dark flex items-center gap-1"
+              className="text-[10px] text-rose-deep font-semibold hover:text-plum flex items-center gap-1"
             >
               View all <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
 
           {stats.topProducts.length === 0 ? (
-            <div className="py-8 text-center text-xs text-gray-400">
+            <div className="py-8 text-center text-xs text-plum/55">
               No sales data yet
             </div>
           ) : (
             <div className="divide-y divide-surface-border">
               {stats.topProducts.map((product, i) => (
                 <div key={product.id} className="flex items-center gap-3 px-4 py-2.5">
-                  <span className="text-[10px] text-gray-400 w-4 flex-shrink-0">
+                  <span className="text-[10px] text-plum/55 w-4 flex-shrink-0">
                     {i + 1}
                   </span>
-                  <div className="w-9 h-9 flex-shrink-0 border border-surface-border rounded bg-surface-hover overflow-hidden">
+                  <div className="w-9 h-9 flex-shrink-0 border border-outline-variant rounded bg-blush-tint/40 overflow-hidden">
                     <Image
                       src={product.image}
                       alt={product.name}
@@ -335,14 +335,14 @@ export default function AdminDashboard() {
                     />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-gray-900 truncate">
+                    <p className="text-xs font-semibold text-plum truncate">
                       {product.name}
                     </p>
-                    <p className="text-[10px] text-gray-400">
+                    <p className="text-[10px] text-plum/55">
                       {product.sold} sold
                     </p>
                   </div>
-                  <p className="text-xs font-bold text-brand flex-shrink-0">
+                  <p className="text-xs font-bold text-rose-deep flex-shrink-0">
                     {formatRevenue(product.revenue)}
                   </p>
                 </div>
@@ -352,21 +352,21 @@ export default function AdminDashboard() {
         </div>
 
         {/* Recent Orders */}
-        <div className="bg-white border border-surface-border rounded">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-surface-border">
-            <h2 className="text-sm font-bold text-gray-900 pl-2.5 border-l-[3px] border-brand">
+        <div className="bg-white border border-outline-variant rounded">
+          <div className="flex items-center justify-between px-4 py-3 border-b border-outline-variant">
+            <h2 className="text-sm font-bold text-plum pl-2.5 border-l-[3px] border-rose-deep">
               Recent Orders
             </h2>
             <Link
               href="/admin/orders"
-              className="text-[10px] text-brand font-semibold hover:text-brand-dark flex items-center gap-1"
+              className="text-[10px] text-rose-deep font-semibold hover:text-plum flex items-center gap-1"
             >
               View all <ExternalLink className="w-3 h-3" />
             </Link>
           </div>
 
           {stats.recentOrders.length === 0 ? (
-            <div className="py-8 text-center text-xs text-gray-400">
+            <div className="py-8 text-center text-xs text-plum/55">
               No orders yet
             </div>
           ) : (
@@ -377,24 +377,24 @@ export default function AdminDashboard() {
                   <div key={order.id} className="flex items-center gap-3 px-4 py-2.5">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-0.5">
-                        <span className="font-mono text-[10px] font-bold text-gray-900">
+                        <span className="font-mono text-[10px] font-bold text-plum">
                           {order.orderNumber}
                         </span>
                         <span
-                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm border ${statusInfo?.badgeClass ?? 'bg-gray-50 text-gray-700 border-gray-200'}`}
+                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm border ${statusInfo?.badgeClass ?? 'bg-cream text-plum/85 border-outline-variant'}`}
                         >
                           {statusInfo?.label ?? order.status}
                         </span>
                       </div>
-                      <p className="text-[10px] text-gray-400 truncate">
+                      <p className="text-[10px] text-plum/55 truncate">
                         {order.customerName}
                       </p>
                     </div>
                     <div className="text-right flex-shrink-0">
-                      <p className="text-xs font-bold text-brand">
+                      <p className="text-xs font-bold text-rose-deep">
                         {formatPrice(order.total, PKR_CURRENCY)}
                       </p>
-                      <p className="text-[9px] text-gray-400">
+                      <p className="text-[9px] text-plum/55">
                         {new Date(order.createdAt).toLocaleDateString('en-PK', {
                           month: 'short',
                           day: 'numeric',
@@ -403,7 +403,7 @@ export default function AdminDashboard() {
                     </div>
                     <Link
                       href={`/admin/orders/${order.id}`}
-                      className="flex-shrink-0 text-[10px] text-brand font-semibold hover:text-brand-dark"
+                      className="flex-shrink-0 text-[10px] text-rose-deep font-semibold hover:text-plum"
                       onClick={(e) => e.stopPropagation()}
                     >
                       View

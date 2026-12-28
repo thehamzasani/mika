@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
+import { productCardSelect, toProductCardData } from '@/lib/catalog'
 import type { ApiResponse } from '@/types'
 
 export async function GET(): Promise<NextResponse> {
@@ -19,57 +20,16 @@ export async function GET(): Promise<NextResponse> {
       where: { userId: session.user.id },
       orderBy: { addedAt: 'desc' },
       include: {
-        product: {
-          select: {
-            id: true,
-            name: true,
-            slug: true,
-            price: true,
-            comparePrice: true,
-            images: true,
-            stock: true,
-            sold: true,
-            isFeatured: true,
-            createdAt: true,
-            brand: { select: { name: true } },
-            category: { select: { name: true, slug: true } },
-            _count: { select: { reviews: true } },
-            reviews: { select: { rating: true } },
-          },
-        },
+        product: { select: productCardSelect },
       },
     })
 
     const data = {
-      items: wishlist.map((w) => {
-        const avgRating =
-          w.product.reviews.length > 0
-            ? w.product.reviews.reduce((s, r) => s + r.rating, 0) /
-              w.product.reviews.length
-            : 0
-        return {
-          wishlistId: w.id,
-          addedAt: w.addedAt,
-          product: {
-            id: w.product.id,
-            name: w.product.name,
-            slug: w.product.slug,
-            price: Number(w.product.price),
-            comparePrice: w.product.comparePrice
-              ? Number(w.product.comparePrice)
-              : null,
-            images: w.product.images,
-            stock: w.product.stock,
-            sold: w.product.sold,
-            isFeatured: w.product.isFeatured,
-            createdAt: w.product.createdAt,
-            brand: w.product.brand,
-            category: w.product.category,
-            reviewCount: w.product._count.reviews,
-            avgRating: Math.round(avgRating * 10) / 10,
-          },
-        }
-      }),
+      items: wishlist.map((w) => ({
+        wishlistId: w.id,
+        addedAt: w.addedAt,
+        product: toProductCardData(w.product),
+      })),
       count: wishlist.length,
     }
 

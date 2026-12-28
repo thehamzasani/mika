@@ -27,9 +27,30 @@ export async function GET(
         brand: {
           select: { id: true, name: true, slug: true, logo: true },
         },
+        colors: {
+          where: { isActive: true },
+          orderBy: { sortOrder: 'asc' },
+        },
         variants: {
           where: { isActive: true },
           orderBy: [{ name: 'asc' }, { value: 'asc' }],
+          include: {
+            color: { select: { id: true, name: true, hex: true } },
+            size: { select: { id: true, label: true, ageGroup: true } },
+          },
+        },
+        sizeChart: {
+          include: {
+            size: { select: { id: true, label: true, sortOrder: true } },
+          },
+          orderBy: { size: { sortOrder: 'asc' } },
+        },
+        occasions: {
+          include: {
+            occasion: {
+              select: { id: true, name: true, slug: true },
+            },
+          },
         },
         reviews: {
           orderBy: { createdAt: 'desc' },
@@ -53,7 +74,6 @@ export async function GET(
       )
     }
 
-    // Compute avgRating from all reviews (not just the 5 returned)
     const allRatings = await db.review.aggregate({
       where: { productId: product.id },
       _avg: { rating: true },
@@ -69,6 +89,8 @@ export async function GET(
       name: product.name,
       slug: product.slug,
       description: product.description,
+      fabric: product.fabric,
+      careInstructions: product.careInstructions,
       price: Number(product.price),
       comparePrice: product.comparePrice ? Number(product.comparePrice) : null,
       sku: product.sku,
@@ -82,8 +104,11 @@ export async function GET(
       updatedAt: product.updatedAt,
       category: product.category,
       brand: product.brand,
+      colors: product.colors,
       variants: product.variants.map((v) => ({
         id: v.id,
+        colorId: v.colorId,
+        sizeId: v.sizeId,
         name: v.name,
         value: v.value,
         priceModifier: Number(v.priceModifier),
@@ -91,6 +116,16 @@ export async function GET(
         sku: v.sku,
         isActive: v.isActive,
       })),
+      sizeChart: product.sizeChart.map((row) => ({
+        id: row.id,
+        sizeId: row.sizeId,
+        label: row.size.label,
+        sortOrder: row.size.sortOrder,
+        chest: row.chest !== null ? Number(row.chest) : null,
+        length: row.length !== null ? Number(row.length) : null,
+        unit: row.unit,
+      })),
+      occasions: product.occasions.map((o) => o.occasion),
       reviews: product.reviews.map((r) => ({
         id: r.id,
         rating: r.rating,

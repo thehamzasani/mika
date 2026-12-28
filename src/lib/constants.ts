@@ -1,5 +1,6 @@
 // src/lib/constants.ts
 import type { Currency } from '@/types'
+import { brand } from '@/config/brand'
 
 // ─── Pakistani Provinces ──────────────────────────────────────────────────────
 
@@ -53,12 +54,8 @@ export const PKR_CURRENCY: Currency = {
   rate: 1,
 }
 
-export const CURRENCIES: Currency[] = [
-  PKR_CURRENCY,
-  { code: 'USD', symbol: '$',    flag: '🇺🇸', name: 'US Dollar',     rate: 0.003597 },
-  { code: 'AED', symbol: 'AED ', flag: '🇦🇪', name: 'UAE Dirham',    rate: 0.013215 },
-  { code: 'GBP', symbol: '£',    flag: '🇬🇧', name: 'British Pound', rate: 0.002831 },
-]
+// Mika sells in PKR only at launch.
+export const CURRENCIES: Currency[] = [PKR_CURRENCY]
 
 // ─── Order Statuses ───────────────────────────────────────────────────────────
 
@@ -176,7 +173,7 @@ export const MAX_CART_QUANTITY_PER_ITEM = 50
 export const FREE_DELIVERY_DEFAULT_THRESHOLD = 5000
 export const LOW_STOCK_DEFAULT_THRESHOLD = 5
 
-export const SITE_NAME = 'TechBazaar PK'
-export const SITE_TAGLINE = 'Pakistan\'s Trusted Computer Store'
-export const SUPPORT_EMAIL = 'support@techbazaar.pk'
-export const SUPPORT_WHATSAPP = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? '923001234567'
+export const SITE_NAME = brand.name
+export const SITE_TAGLINE = brand.tagline
+export const SUPPORT_EMAIL = brand.contact.email
+export const SUPPORT_WHATSAPP = brand.contact.whatsapp

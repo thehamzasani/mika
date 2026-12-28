@@ -74,7 +74,7 @@ export async function calculateDelivery(
     cod.maxOrderAmount !== undefined &&
     subtotalPKR > Number(cod.maxOrderAmount)
   ) {
-    codNote = `COD is not available for orders above Rs. ${Number(cod.maxOrderAmount).toLocaleString('en-PK')}. Please use JazzCash, Easypaisa, or Bank Transfer.`
+    codNote = `Cash on Delivery is not available for orders above Rs. ${Number(cod.maxOrderAmount).toLocaleString('en-PK')}. Please contact us for assistance.`
   } else {
     codAvailable = true
     codNote = cod.customerNote ?? null

@@ -1,116 +1,127 @@
 // src/components/product/ProductInfo.tsx
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
-  ShoppingCart,
-  Heart,
-  Truck,
-  Clock,
   Banknote,
   Check,
+  Clock,
+  Heart,
   Share2,
+  ShoppingBag,
+  Truck,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { useCartStore } from '@/store/cartStore'
-import { getProductImage, formatPrice, calculateDiscountPercent } from '@/lib/utils'
-import { PKR_CURRENCY } from '@/lib/constants'
+import { useWishlist } from '@/hooks/useWishlist'
+import { formatPrice, getProductImage } from '@/lib/utils'
+import { formatSizeLabel } from '@/lib/catalog'
 import { PriceDisplay } from '@/components/shared/PriceDisplay'
-import { RatingStars } from '@/components/shared/RatingStars'
+import { QuantityStepper } from '@/components/shared/QuantityStepper'
 import { ProductVariantSelector } from './ProductVariantSelector'
-
-interface Variant {
-  id: string
-  name: string
-  value: string
-  priceModifier: number
-  stock: number
-  sku: string | null
-  isActive: boolean
-}
+import type { ProductDetailData } from '@/types'
 
 interface ProductInfoProps {
-  product: {
-    id: string
-    name: string
-    slug: string
-    sku: string
-    price: number
-    comparePrice: number | null
-    stock: number
-    images: string[]
-    specs: unknown
-    brand: { id: string; name: string; slug: string } | null
-    variants: Variant[]
-    avgRating: number
-    reviewCount: number
-  }
+  product: ProductDetailData
+  selectedColorId: string | null
+  onColorChange: (colorId: string) => void
   freeThreshold: number
   daysMin: number
   daysMax: number
+  codEnabled: boolean
+  codNote: string | null
 }
 
 export function ProductInfo({
   product,
+  selectedColorId,
+  onColorChange,
   freeThreshold,
   daysMin,
   daysMax,
+  codEnabled,
+  codNote,
 }: ProductInfoProps) {
-  const [selectedVariant, setSelectedVariant] = useState<Variant | null>(
-    // Auto-select first in-stock variant
-    product.variants.find((v) => v.stock > 0) ?? null
-  )
+  const router = useRouter()
+  const addItem = useCartStore((s) => s.addItem)
+  const { isWishlisted, toggle: toggleWishlist } = useWishlist()
+
+  const [selectedSizeId, setSelectedSizeId] = useState<string | null>(null)
   const [quantity, setQuantity] = useState(1)
   const [added, setAdded] = useState(false)
-  const [wishlisted, setWishlisted] = useState(false)
+  const [showSizeGuide, setShowSizeGuide] = useState(false)
 
-  const addItem = useCartStore((s) => s.addItem)
+  const selectedColor =
+    product.colors.find((c) => c.id === selectedColorId) ?? null
+  const selectedSize =
+    product.sizes.find((s) => s.id === selectedSizeId) ?? null
 
-  // Effective price with variant modifier
-  const effectivePrice = selectedVariant
-    ? product.price + selectedVariant.priceModifier
-    : product.price
+  const selectedVariant = useMemo(() => {
+    if (product.variants.length === 0) return null
+    return (
+      product.variants.find((v) => {
+        const colorMatch =
+          product.colors.length === 0 || v.colorId === selectedColorId
+        const sizeMatch = selectedSizeId
+          ? v.sizeId === selectedSizeId
+          : false
+        return colorMatch && sizeMatch
+      }) ?? null
+    )
+  }, [product.variants, product.colors.length, selectedColorId, selectedSizeId])
 
-  // Effective stock
-  const effectiveStock = selectedVariant
-    ? selectedVariant.stock
+  const hasVariants = product.variants.length > 0
+  const requiresSelection = hasVariants && product.colors.length > 0
+
+  const effectivePrice =
+    product.price + (selectedVariant?.priceModifier ?? 0)
+  const effectiveStock = hasVariants
+    ? selectedVariant
+      ? selectedVariant.stock
+      : 0
     : product.stock
 
-  const isOutOfStock = effectiveStock === 0
+  const inStock = effectiveStock > 0
+  const canAdd = inStock && (!requiresSelection || Boolean(selectedVariant))
+  const wishlisted = isWishlisted(product.id)
 
-  // Discount percent
-  const discountPercent =
-    product.comparePrice && product.comparePrice > effectivePrice
-      ? calculateDiscountPercent(effectivePrice, product.comparePrice)
-      : 0
+  const sizeGuideRow = selectedSize
+    ? product.sizeChart.find((row) => row.sizeId === selectedSize.id) ?? null
+    : null
 
-  // Specs as key-value pairs
-  const specs =
-    product.specs &&
-    typeof product.specs === 'object' &&
-    !Array.isArray(product.specs)
-      ? (product.specs as Record<string, string>)
-      : null
-
-  function scrollToReviews() {
-    document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' })
+  function handleColorChange(colorId: string) {
+    onColorChange(colorId)
+    setSelectedSizeId(null)
+    setQuantity(1)
   }
 
-  function decrementQty() {
-    setQuantity((q) => Math.max(1, q - 1))
+  function handleSizeChange(sizeId: string) {
+    setSelectedSizeId(sizeId)
+    setQuantity(1)
   }
 
-  function incrementQty() {
-    setQuantity((q) => Math.min(effectiveStock, q + 1))
-  }
-
-  function handleAddToCart() {
-    if (isOutOfStock) return
-    if (product.variants.length > 0 && !selectedVariant) {
-      toast.error('Please select a variant first')
+  function handleAddToBag() {
+    if (!canAdd) {
+      if (requiresSelection && !selectedVariant) {
+        toast.error(
+          product.colors.length > 0 && !selectedColorId
+            ? 'Please choose a colour first'
+            : 'Please choose a size first'
+        )
+      }
       return
     }
+
+    const variantLabel =
+      selectedColor && selectedSize
+        ? `${selectedColor.name} · ${formatSizeLabel(selectedSize.label)}`
+        : selectedSize
+          ? formatSizeLabel(selectedSize.label)
+          : selectedColor
+            ? selectedColor.name
+            : null
 
     addItem({
       productId: product.id,
@@ -118,261 +129,264 @@ export function ProductInfo({
       quantity,
       priceSnapshot: effectivePrice,
       name: product.name,
-      image: getProductImage(product.images),
-      variantLabel: selectedVariant
-        ? `${selectedVariant.name}: ${selectedVariant.value}`
-        : null,
+      image:
+        selectedColor?.images?.[0] ?? getProductImage(product.images),
+      variantLabel,
       slug: product.slug,
       stock: effectiveStock,
       currentPrice: effectivePrice,
     })
 
     setAdded(true)
-    toast.success(`Added ${quantity > 1 ? `${quantity}×` : ''} "${product.name}" to cart`)
-    setTimeout(() => setAdded(false), 2000)
-  }
-
-  function handleWishlist() {
-    setWishlisted((w) => !w)
-    toast.success(wishlisted ? 'Removed from wishlist' : 'Added to wishlist')
+    toast.success(
+      `Added ${quantity > 1 ? `${quantity}× ` : ''}${product.name} to your bag`,
+      {
+        duration: 2200,
+        action: {
+          label: 'View bag',
+          onClick: () => router.push('/bag'),
+        },
+      }
+    )
+    setTimeout(() => setAdded(false), 1800)
   }
 
   function handleShare() {
     if (typeof navigator !== 'undefined' && navigator.share) {
       navigator
-        .share({
-          title: product.name,
-          url: window.location.href,
-        })
+        .share({ title: product.name, url: window.location.href })
         .catch(() => {})
-    } else {
-      navigator?.clipboard?.writeText(window.location.href).then(() => {
-        toast.success('Link copied to clipboard')
-      })
+    } else if (navigator?.clipboard) {
+      navigator.clipboard
+        .writeText(window.location.href)
+        .then(() => toast.success('Link copied to clipboard'))
+        .catch(() => {})
     }
   }
 
   return (
-    <div className="space-y-4">
-      {/* Brand */}
-      {product.brand && (
-        <Link
-          href={`/products?brand=${product.brand.slug}`}
-          className="inline-block text-[10px] font-bold uppercase tracking-widest text-brand hover:text-brand-dark transition-colors"
-        >
-          {product.brand.name}
-        </Link>
-      )}
-
-      {/* Product name */}
-      <h1 className="text-lg md:text-xl font-bold text-gray-900 leading-snug">
-        {product.name}
-      </h1>
-
-      {/* SKU + Rating row */}
-      <div className="flex items-center gap-3 flex-wrap">
-        <span className="text-[10px] text-gray-400">
-          SKU: <span className="font-mono text-gray-500">{product.sku}</span>
-        </span>
-        {product.reviewCount > 0 && (
-          <button
-            onClick={scrollToReviews}
-            className="flex items-center gap-1 hover:opacity-80 transition-opacity"
-          >
-            <RatingStars rating={product.avgRating} size="md" />
-            <span className="text-xs text-brand underline underline-offset-2">
-              {product.reviewCount} review{product.reviewCount !== 1 ? 's' : ''}
-            </span>
-          </button>
-        )}
-      </div>
-
-      {/* Price */}
-      <div className="flex items-start gap-3">
-        <PriceDisplay
-          price={effectivePrice}
-          comparePrice={product.comparePrice}
-          size="lg"
-          showSave
-        />
-        {discountPercent > 0 && (
-          <span className="bg-accent text-white text-xs font-bold px-2 py-1 rounded-sm mt-0.5">
-            -{discountPercent}%
-          </span>
-        )}
-      </div>
-
-      {/* Variants */}
-      {product.variants.length > 0 && (
-        <div>
-          <ProductVariantSelector
-            variants={product.variants}
-            selectedVariantId={selectedVariant?.id ?? null}
-            onSelect={(v) => {
-              setSelectedVariant(v)
-              setQuantity(1)
-            }}
-          />
-        </div>
-      )}
-
-      {/* Stock status */}
-      <div>
-        {isOutOfStock ? (
-          <span className="text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-2.5 py-1 rounded-sm">
-            Out of Stock
-          </span>
-        ) : effectiveStock <= 3 ? (
-          <span className="text-xs font-semibold text-red-600">
-            Only {effectiveStock} left!
-          </span>
-        ) : effectiveStock <= 10 ? (
-          <span className="text-xs text-amber-600">
-            Only {effectiveStock} left
-          </span>
-        ) : (
-          <span className="text-xs text-green-600 font-semibold">
-            ✓ In Stock
-          </span>
-        )}
-      </div>
-
-      {/* Quantity + Add to Cart */}
-      <div className="flex items-center gap-3">
-        {/* Quantity stepper */}
-        {!isOutOfStock && (
-          <div className="flex items-center border border-surface-border rounded-sm overflow-hidden">
-            <button
-              onClick={decrementQty}
-              disabled={quantity <= 1}
-              className="w-8 h-9 flex items-center justify-center text-gray-600 hover:bg-brand-muted hover:text-brand transition-colors disabled:opacity-40 disabled:cursor-not-allowed border-r border-surface-border text-sm"
-              aria-label="Decrease quantity"
-            >
-              −
-            </button>
-            <span className="w-10 h-9 flex items-center justify-center text-sm font-semibold text-gray-900 bg-white">
-              {quantity}
-            </span>
-            <button
-              onClick={incrementQty}
-              disabled={quantity >= effectiveStock}
-              className="w-8 h-9 flex items-center justify-center text-gray-600 hover:bg-brand-muted hover:text-brand transition-colors disabled:opacity-40 disabled:cursor-not-allowed border-l border-surface-border text-sm"
-              aria-label="Increase quantity"
-            >
-              +
-            </button>
+    <div className="flex flex-col gap-5">
+      {/* Stock + title + price */}
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {product.occasions.slice(0, 2).map((occasion) => (
+              <Link
+                key={occasion.id}
+                href={`/products?occasion=${occasion.slug}`}
+                className="inline-flex items-center rounded-full bg-butter-tint px-3 py-1 text-xs font-bold text-butter-foreground transition-colors hover:bg-butter focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {occasion.name}
+              </Link>
+            ))}
           </div>
-        )}
-
-        {/* Add to Cart */}
-        <button
-          onClick={handleAddToCart}
-          disabled={isOutOfStock || (product.variants.length > 0 && !selectedVariant)}
-          className={`flex-1 flex items-center justify-center gap-2 text-sm font-semibold py-2.5 rounded-sm transition-colors ${
-            isOutOfStock
-              ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-              : added
-              ? 'bg-green-600 text-white'
-              : 'bg-brand hover:bg-brand-dark text-white'
-          }`}
-        >
-          {added ? (
-            <>
-              <Check className="w-4 h-4" />
-              Added to Cart
-            </>
-          ) : isOutOfStock ? (
-            'Out of Stock'
-          ) : (
-            <>
-              <ShoppingCart className="w-4 h-4" />
-              Add to Cart
-            </>
-          )}
-        </button>
-      </div>
-
-      {/* Wishlist + Share */}
-      <div className="flex items-center gap-2">
-        <button
-          onClick={handleWishlist}
-          className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-2 border rounded-sm transition-colors ${
-            wishlisted
-              ? 'border-red-300 text-red-500 bg-red-50 hover:bg-red-100'
-              : 'border-surface-border text-gray-600 hover:border-brand hover:text-brand'
-          }`}
-        >
-          <Heart
-            className={`w-3.5 h-3.5 ${wishlisted ? 'fill-red-500 text-red-500' : ''}`}
-          />
-          {wishlisted ? 'Wishlisted' : 'Add to Wishlist'}
-        </button>
-
-        <button
-          onClick={handleShare}
-          className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 border border-surface-border text-gray-600 hover:border-brand hover:text-brand rounded-sm transition-colors"
-        >
-          <Share2 className="w-3.5 h-3.5" />
-          Share
-        </button>
-      </div>
-
-      {/* Delivery info box */}
-      <div className="border border-surface-border rounded p-3 space-y-2">
-        <div className="flex items-center gap-2 text-xs">
-          <Truck className="w-4 h-4 text-brand flex-shrink-0" />
-          <span className="text-gray-700">
-            Free delivery on orders above{' '}
-            <strong className="text-brand">
-              {formatPrice(freeThreshold, PKR_CURRENCY)}
-            </strong>
+          <span
+            className={`text-sm font-bold ${
+              hasVariants && !selectedVariant
+                ? 'text-muted-foreground'
+                : inStock
+                  ? 'text-status-success'
+                  : 'text-status-error'
+            }`}
+          >
+            {hasVariants && !selectedVariant
+              ? 'Select colour & size'
+              : !inStock
+                ? 'Sold out'
+                : effectiveStock <= 3
+                  ? `Only ${effectiveStock} left`
+                  : 'In Stock'}
           </span>
         </div>
-        <div className="flex items-center gap-2 text-xs">
-          <Clock className="w-4 h-4 text-gray-400 flex-shrink-0" />
-          <span className="text-gray-500">
+
+        <h1 className="font-display text-display-lg-mobile font-semibold text-balance text-plum sm:text-[40px] sm:leading-tight">
+          {product.name}
+        </h1>
+
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <PriceDisplay
+            price={effectivePrice}
+            comparePrice={product.comparePrice}
+            size="lg"
+          />
+          <span className="text-sm text-plum/70">
+            Inclusive of all taxes
+          </span>
+        </div>
+      </div>
+
+      <p className="text-pretty text-body-md text-plum/85 sm:text-body-lg">
+        {product.description}
+      </p>
+
+      {/* Colour + size */}
+      {(product.colors.length > 0 || product.sizes.length > 0) && (
+        <ProductVariantSelector
+          colors={product.colors}
+          sizes={product.sizes}
+          variants={product.variants}
+          selectedColorId={selectedColorId}
+          selectedSizeId={selectedSizeId}
+          onColorChange={handleColorChange}
+          onSizeChange={handleSizeChange}
+          onOpenSizeGuide={() => setShowSizeGuide((v) => !v)}
+        />
+      )}
+
+      {/* Quick size helper */}
+      {showSizeGuide && (
+        <div className="flex flex-col gap-2 rounded-2xl bg-butter-tint p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-title-sm font-bold text-butter-foreground">
+              Quick Fit Guide
+            </span>
+            <span className="text-xs font-semibold text-butter-foreground/80">
+              Between sizes? Size up
+            </span>
+          </div>
+          {sizeGuideRow ? (
+            <p className="text-body-md text-butter-foreground/90">
+              For size{' '}
+              <strong>{formatSizeLabel(sizeGuideRow.label)}</strong>, chest{' '}
+              <strong>
+                {sizeGuideRow.chest ?? '—'} {sizeGuideRow.unit}
+              </strong>{' '}
+              and frock length{' '}
+              <strong>
+                {sizeGuideRow.length ?? '—'} {sizeGuideRow.unit}
+              </strong>
+              . See the full chart below for every size.
+            </p>
+          ) : (
+            <p className="text-body-md text-butter-foreground/90">
+              Our frocks fit true to age. Pick her usual age size; if she is
+              between sizes or you prefer extra twirl room, size up.
+            </p>
+          )}
+          {product.sizeChart.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setShowSizeGuide(false)
+                document
+                  .getElementById('details-tabs')
+                  ?.scrollIntoView({ behavior: 'smooth' })
+              }}
+              className="w-fit text-sm font-bold text-butter-foreground underline underline-offset-2 hover:text-plum"
+            >
+              View full size chart
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Quantity + Add to bag */}
+      <div className="flex flex-col gap-3 pt-1">
+        <div className="flex items-center gap-3">
+          <QuantityStepper
+            value={quantity}
+            onChange={setQuantity}
+            min={1}
+            max={Math.max(1, effectiveStock)}
+            disabled={!canAdd}
+          />
+          <button
+            type="button"
+            onClick={handleAddToBag}
+            disabled={!canAdd && !(requiresSelection && !selectedVariant)}
+            aria-disabled={!canAdd}
+            className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-3.5 text-label-lg shadow-sm transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream active:scale-[0.98] sm:px-8 ${
+              added
+                ? 'bg-status-success text-white'
+                : canAdd
+                  ? 'bg-rose-deep text-white hover:bg-plum'
+                  : 'cursor-not-allowed bg-blush-tint text-plum/50'
+            }`}
+          >
+            {added ? (
+              <>
+                <Check className="size-5" aria-hidden="true" />
+                Added to Bag
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="size-5" aria-hidden="true" />
+                {!inStock && selectedVariant
+                  ? 'Sold Out'
+                  : requiresSelection && !selectedVariant
+                    ? 'Select Colour & Size'
+                    : `Add to Bag — ${formatPrice(effectivePrice)}`}
+              </>
+            )}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => toggleWishlist(product.id)}
+            aria-pressed={wishlisted}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              wishlisted
+                ? 'border-rose-deep/30 bg-blush-tint text-rose-deep'
+                : 'border-outline-variant bg-white text-plum hover:bg-blush-tint'
+            }`}
+          >
+            <Heart
+              className={`size-4 ${wishlisted ? 'fill-rose-deep' : ''}`}
+              aria-hidden="true"
+            />
+            {wishlisted ? 'Saved to Wishlist' : 'Add to Wishlist'}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleShare}
+            className="inline-flex items-center gap-1.5 rounded-full border border-outline-variant bg-white px-4 py-2 text-xs font-bold text-plum transition-colors duration-150 hover:bg-blush-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Share2 className="size-4" aria-hidden="true" />
+            Share
+          </button>
+        </div>
+      </div>
+
+      {/* Delivery + COD facts */}
+      <ul className="flex flex-col gap-3 border-t border-rose-deep/15 pt-4 text-body-md text-plum/85">
+        <li className="flex items-start gap-3">
+          <Truck className="mt-0.5 size-5 shrink-0 text-rose-deep" aria-hidden="true" />
+          <span>
+            {freeThreshold > 0
+              ? `Free delivery on orders over ${formatPrice(freeThreshold)}`
+              : 'Province-based delivery fees shown at checkout'}
+          </span>
+        </li>
+        <li className="flex items-start gap-3">
+          <Clock className="mt-0.5 size-5 shrink-0 text-rose-deep" aria-hidden="true" />
+          <span>
             Delivery in{' '}
-            <strong>
+            <strong className="font-bold text-plum">
               {daysMin}–{daysMax} business days
             </strong>{' '}
-            depending on your location
+            depending on your province
           </span>
-        </div>
-        <div className="flex items-center gap-2 text-xs">
-          <Banknote className="w-4 h-4 text-green-600 flex-shrink-0" />
-          <span className="text-green-700 font-semibold">
-            Cash on Delivery available nationwide
-          </span>
-        </div>
-      </div>
-
-      {/* Specs table */}
-      {specs && Object.keys(specs).length > 0 && (
-        <div>
-          <h3 className="text-sm font-bold text-gray-900 border-b border-surface-border pb-2 mb-2">
-            Specifications
-          </h3>
-          <div className="border border-surface-border rounded overflow-hidden">
-            <table className="w-full text-xs">
-              <tbody>
-                {Object.entries(specs).map(([key, value], i) => (
-                  <tr
-                    key={key}
-                    className={`${
-                      i % 2 === 0 ? 'bg-white' : 'bg-surface-hover'
-                    } border-b border-surface-border last:border-b-0`}
-                  >
-                    <td className="px-3 py-2 font-semibold text-gray-600 w-2/5 border-r border-surface-border">
-                      {key}
-                    </td>
-                    <td className="px-3 py-2 text-gray-800">{String(value)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+        </li>
+        {codEnabled && (
+          <li className="flex items-start gap-3">
+            <Banknote className="mt-0.5 size-5 shrink-0 text-status-success" aria-hidden="true" />
+            <span>
+              <strong className="font-bold text-plum">
+                Cash on Delivery
+              </strong>{' '}
+              available nationwide — pay when your parcel arrives.
+              {codNote ? (
+                <span className="mt-0.5 block text-xs text-muted-foreground">
+                  {codNote}
+                </span>
+              ) : null}
+            </span>
+          </li>
+        )}
+      </ul>
     </div>
   )
 }

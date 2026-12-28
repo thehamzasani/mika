@@ -2,7 +2,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { PrismaClient } from '@prisma/client'
 import { orderCreateSchema } from '@/lib/validations/order'
 import { calculateDelivery } from '@/lib/delivery'
 import { generateUniqueOrderNumber } from '@/lib/utils'
@@ -10,6 +9,7 @@ import { buildJazzCashRequest } from '@/lib/payments/jazzcash'
 import { buildEasypaisaRequest } from '@/lib/payments/easypaisa'
 import { z } from 'zod'
 import type { ApiResponse } from '@/types'
+import { brand } from '@/config/brand'
 import { sendOrderConfirmation, sendBankTransferInstructions } from '@/lib/emails'
 // Extended schema that accepts client cart items as fallback
 const orderCreateExtendedSchema = orderCreateSchema.extend({
@@ -47,17 +47,24 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       paymentProofImage,
       guestEmail,
       guestPhone,
+      notes,
       cartItems: clientCartItems,
     } = parsed.data
 
-    if (!userId && !guestEmail) {
+    // Guest checkout only needs a contact phone on the shipping address;
+    // email is optional for order updates.
+    const resolvedGuestEmail = userId ? null : (guestEmail ?? null)
+    const resolvedGuestPhone =
+      userId ? null : (guestPhone ?? shippingAddress.phone ?? null)
+
+    if (!userId && !resolvedGuestEmail && !resolvedGuestPhone) {
       return NextResponse.json<ApiResponse<never>>(
-        { success: false, error: 'Please sign in or provide guest email' },
+        { success: false, error: 'Please provide a phone number for your order' },
         { status: 401 }
       )
     }
 
-    const SESSION_COOKIE = 'tb_session_id'
+    const SESSION_COOKIE = brand.storageKeys.session
     const sessionId      = request.cookies.get(SESSION_COOKIE)?.value ?? null
 
     // Try to load cart from DB first
@@ -86,10 +93,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       )
     }
 
-    // Re-calculate delivery server-side
-    let delivery: Awaited<ReturnType<typeof calculateDelivery>>
+    // Validate delivery availability server-side
     try {
-      delivery = await calculateDelivery(province, 0)
+      await calculateDelivery(province, 0)
     } catch {
       return NextResponse.json<ApiResponse<never>>(
         { success: false, error: `Delivery not available to ${province}` },
@@ -97,7 +103,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       )
     }
 
-    const result = await db.$transaction(async (tx: PrismaClient) => {
+    const result = await db.$transaction(async (tx) => {
       let subtotal = 0
       type OrderItemInput = {
         productId: string
@@ -169,10 +175,25 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
           let variantData: { id: string; name: string; value: string; priceModifier: unknown; stock: number; sku: string | null } | null = null
           if (item.variantId) {
-            variantData = await tx.productVariant.findUnique({
+            const found = await tx.productVariant.findUnique({
               where:  { id: item.variantId },
-              select: { id: true, name: true, value: true, priceModifier: true, stock: true, sku: true },
+              select: {
+                id: true,
+                productId: true,
+                name: true,
+                value: true,
+                priceModifier: true,
+                stock: true,
+                sku: true,
+                isActive: true,
+              },
             })
+            if (!found || found.productId !== product.id || !found.isActive) {
+              throw new Error(
+                `The selected colour/size for "${product.name}" is no longer available`
+              )
+            }
+            variantData = found
           }
 
           const availableStock = variantData ? variantData.stock : product.stock
@@ -233,8 +254,22 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       }
 
       // c) Re-calculate delivery with actual subtotal
-      const isFreeDelivery = delivery.freeThreshold > 0 && subtotal >= delivery.freeThreshold
-      const shippingCost   = isFreeDelivery ? 0 : delivery.fee
+      const finalDelivery = await calculateDelivery(province, subtotal)
+
+      // At launch Mika is Cash on Delivery only — reject COD when the zone,
+      // store settings or order value disallow it.
+      if (paymentMethod === 'COD' && !finalDelivery.codAvailable) {
+        throw new Error(
+          finalDelivery.codNote ?? 'Cash on Delivery is not available for this order'
+        )
+      }
+      if (paymentMethod !== 'COD') {
+        throw new Error('Only Cash on Delivery is available at checkout')
+      }
+
+      const isFreeDelivery =
+        finalDelivery.freeThreshold > 0 && subtotal >= finalDelivery.freeThreshold
+      const shippingCost   = isFreeDelivery ? 0 : finalDelivery.fee
 
       // d) Total
       const total = Math.max(0, subtotal - discountAmount + shippingCost)
@@ -246,8 +281,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const order = await tx.order.create({
         data: {
           userId:           userId ?? null,
-          guestEmail:       guestEmail ?? null,
-          guestPhone:       guestPhone ?? null,
+          guestEmail:       resolvedGuestEmail,
+          guestPhone:       resolvedGuestPhone,
           orderNumber,
           status:           'PENDING',
           paymentMethod:    paymentMethod as 'COD' | 'JAZZCASH' | 'EASYPAISA' | 'HBL_TRANSFER',
@@ -264,6 +299,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
           isFreeDelivery,
           deliveryProvince: province,
           shippingAddress:  shippingAddress as object,
+          notes:            notes?.trim() || null,
           paymentProofImage: paymentProofImage ?? null,
           items:         { create: orderItems },
           statusHistory: {
@@ -335,7 +371,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         orderNumber:  result.order.orderNumber,
         amountPKR:    result.total,
         mobileNumber: jazzCashPhone,
-        description:  `TechBazaar order ${result.order.orderNumber}`,
+        description:  `${brand.name} order ${result.order.orderNumber}`,
       })
 
       const apiUrl = process.env.JAZZCASH_API_URL ?? ''
@@ -354,7 +390,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
 
     if (paymentMethod === 'EASYPAISA' && easypaisaPhone) {
-      const email = session?.user?.email ?? guestEmail ?? 'customer@techbazaar.pk'
+      const email = session?.user?.email ?? guestEmail ?? `customer@${brand.name.toLowerCase()}.pk`
       const epRequest = buildEasypaisaRequest({
         orderId:      result.order.id,
         orderNumber:  result.order.orderNumber,

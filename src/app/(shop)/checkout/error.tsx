@@ -1,57 +1,9 @@
-// // src/app/(shop)/checkout/error.tsx
-// 'use client'
-
-// import Link from 'next/link'
-// import { AlertTriangle } from 'lucide-react'
-// import { useEffect } from 'react'
-
-// export default function CheckoutError({
-//   error,
-//   reset,
-// }: {
-//   error: Error & { digest?: string }
-//   reset: () => void
-// }) {
-//   useEffect(() => {
-//     console.error('[Checkout error]', error)
-//   }, [error])
-
-//   return (
-//     <main className="bg-surface-page min-h-screen pb-16 md:pb-0 flex items-center justify-center px-4">
-//       <div className="max-w-md w-full bg-white border border-surface-border rounded p-6 text-center">
-//         <div className="w-12 h-12 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-3">
-//           <AlertTriangle className="w-6 h-6 text-red-500" />
-//         </div>
-//         <h1 className="text-base font-bold text-gray-900 mb-2">Checkout Error</h1>
-//         <p className="text-xs text-gray-500 mb-4">
-//           Something went wrong during checkout. Your cart is safe.
-//         </p>
-//         <div className="flex gap-2">
-//           <button
-//             onClick={reset}
-//             className="flex-1 border border-brand text-brand font-semibold text-sm py-2 rounded-sm hover:bg-brand-muted transition-colors"
-//           >
-//             Try Again
-//           </button>
-//           <Link
-//             href="/cart"
-//             className="flex-1 bg-brand text-white font-semibold text-sm py-2 rounded-sm hover:bg-brand-dark transition-colors text-center"
-//           >
-//             Return to Cart
-//           </Link>
-//         </div>
-//       </div>
-//     </main>
-//   )
-// }
-
 // src/app/(shop)/checkout/error.tsx
 'use client'
 
 import { useEffect } from 'react'
 import Link from 'next/link'
-import { AlertCircle, RefreshCw, ShoppingCart } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { AlertCircle, RefreshCw, ShoppingBag } from 'lucide-react'
 
 interface ErrorProps {
   error: Error & { digest?: string }
@@ -64,36 +16,41 @@ export default function CheckoutError({ error, reset }: ErrorProps) {
   }, [error])
 
   return (
-    <main className="bg-surface-page min-h-screen pb-16 md:pb-0 flex items-center justify-center px-4">
-      <div className="text-center max-w-md">
-        <div className="flex justify-center mb-4">
-          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
-            <AlertCircle className="w-8 h-8 text-red-500" />
-          </div>
+    <div className="mx-auto flex min-h-[60vh] max-w-container items-center justify-center px-5 py-14 sm:px-6 lg:px-8">
+      <div className="w-full max-w-md rounded-2xl border border-outline-variant bg-white p-6 text-center shadow-soft">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-blush-tint">
+          <AlertCircle className="size-8 text-rose-deep" aria-hidden="true" />
         </div>
-        <h1 className="text-xl font-bold text-gray-900 mb-2">Checkout Error</h1>
-        <p className="text-gray-500 text-sm mb-2">
-          Something went wrong during checkout. Your cart is safe and no payment was processed.
-        </p>
-        <p className="text-gray-500 text-sm mb-6">
-          Please try again or return to your cart.
+        <h1 className="mt-4 font-heading text-headline-md font-semibold text-plum">
+          Checkout hit a snag
+        </h1>
+        <p className="mt-2 text-body-md text-muted-foreground">
+          Something went wrong during checkout. Your bag is safe and no payment
+          was processed.
         </p>
         {error.digest && (
-          <p className="text-gray-400 text-xs mb-4 font-mono">Ref: {error.digest}</p>
+          <p className="mt-2 font-mono text-xs text-outline">
+            Ref: {error.digest}
+          </p>
         )}
-        <div className="flex gap-3 justify-center">
-          <Button onClick={reset} variant="outline" className="flex items-center gap-2">
-            <RefreshCw className="w-4 h-4" />
+        <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+          <button
+            type="button"
+            onClick={reset}
+            className="inline-flex items-center justify-center gap-2 rounded-full border border-outline-variant bg-white px-5 py-2.5 text-label-lg text-plum transition-colors hover:bg-blush-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <RefreshCw className="size-4" aria-hidden="true" />
             Try Again
-          </Button>
-          <Button asChild className="bg-brand hover:bg-brand-dark text-white flex items-center gap-2">
-            <Link href="/cart">
-              <ShoppingCart className="w-4 h-4" />
-              Return to Cart
-            </Link>
-          </Button>
+          </button>
+          <Link
+            href="/bag"
+            className="inline-flex items-center justify-center gap-2 rounded-full bg-rose-deep px-5 py-2.5 text-label-lg text-white transition-colors hover:bg-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+          >
+            <ShoppingBag className="size-4" aria-hidden="true" />
+            Return to Bag
+          </Link>
         </div>
       </div>
-    </main>
+    </div>
   )
 }

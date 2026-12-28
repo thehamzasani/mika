@@ -88,26 +88,26 @@ export default function AdminCustomersPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-bold text-gray-900">Customers</h1>
-          <p className="text-xs text-gray-400">{meta.total.toLocaleString()} registered customers</p>
+          <h1 className="text-lg font-bold text-plum">Customers</h1>
+          <p className="text-xs text-plum/55">{meta.total.toLocaleString()} registered customers</p>
         </div>
       </div>
 
       {/* Search */}
       <form onSubmit={handleSearch} className="flex gap-2">
         <div className="relative flex-1 max-w-xs">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-plum/55" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Name, email, or phone..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs border border-surface-border rounded-sm focus:outline-none focus:border-brand"
+            className="w-full pl-8 pr-3 py-1.5 text-xs border border-outline-variant rounded-sm focus:outline-none focus:border-rose-deep"
           />
         </div>
         <button
           type="submit"
-          className="bg-brand text-white text-xs font-semibold px-3 py-1.5 rounded-sm hover:bg-brand-dark transition-colors"
+          className="bg-rose-deep text-white text-xs font-semibold px-3 py-1.5 rounded-sm hover:bg-plum transition-colors"
         >
           Search
         </button>
@@ -115,7 +115,7 @@ export default function AdminCustomersPage() {
           <button
             type="button"
             onClick={() => { setSearch(''); router.push(pathname) }}
-            className="text-xs text-gray-500 hover:text-brand px-2 underline"
+            className="text-xs text-plum/65 hover:text-rose-deep px-2 underline"
           >
             Clear
           </button>
@@ -123,65 +123,65 @@ export default function AdminCustomersPage() {
       </form>
 
       {/* Table */}
-      <div className="bg-white border border-surface-border rounded overflow-hidden">
+      <div className="bg-white border border-outline-variant rounded overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-surface-page border-b border-surface-border">
-                <th className="text-left text-xs font-bold text-gray-500 uppercase tracking-wide px-3 py-2.5">Customer</th>
-                <th className="text-left text-xs font-bold text-gray-500 uppercase tracking-wide px-3 py-2.5 hidden md:table-cell">Phone</th>
-                <th className="text-left text-xs font-bold text-gray-500 uppercase tracking-wide px-3 py-2.5 hidden sm:table-cell">Joined</th>
-                <th className="text-center text-xs font-bold text-gray-500 uppercase tracking-wide px-3 py-2.5">Orders</th>
-                <th className="text-right text-xs font-bold text-gray-500 uppercase tracking-wide px-3 py-2.5 hidden sm:table-cell">Total Spent</th>
-                <th className="text-center text-xs font-bold text-gray-500 uppercase tracking-wide px-3 py-2.5">Status</th>
+              <tr className="bg-cream border-b border-outline-variant">
+                <th className="text-left text-xs font-bold text-plum/65 uppercase tracking-wide px-3 py-2.5">Customer</th>
+                <th className="text-left text-xs font-bold text-plum/65 uppercase tracking-wide px-3 py-2.5 hidden md:table-cell">Phone</th>
+                <th className="text-left text-xs font-bold text-plum/65 uppercase tracking-wide px-3 py-2.5 hidden sm:table-cell">Joined</th>
+                <th className="text-center text-xs font-bold text-plum/65 uppercase tracking-wide px-3 py-2.5">Orders</th>
+                <th className="text-right text-xs font-bold text-plum/65 uppercase tracking-wide px-3 py-2.5 hidden sm:table-cell">Total Spent</th>
+                <th className="text-center text-xs font-bold text-plum/65 uppercase tracking-wide px-3 py-2.5">Status</th>
                 <th className="px-3 py-2.5"></th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 Array.from({ length: 8 }).map((_, i) => (
-                  <tr key={i} className="border-b border-surface-border">
+                  <tr key={i} className="border-b border-outline-variant">
                     {Array.from({ length: 7 }).map((_, j) => (
                       <td key={j} className="px-3 py-2.5">
-                        <div className="h-3 bg-gray-100 rounded animate-pulse w-20" />
+                        <div className="h-3 bg-blush-tint/50 rounded animate-pulse w-20" />
                       </td>
                     ))}
                   </tr>
                 ))
               ) : customers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-10 text-xs text-gray-400">
-                    <Users className="w-6 h-6 mx-auto mb-2 text-gray-300" />
+                  <td colSpan={7} className="text-center py-10 text-xs text-plum/55">
+                    <Users className="w-6 h-6 mx-auto mb-2 text-plum/40" />
                     No customers found
                   </td>
                 </tr>
               ) : (
                 customers.map((c) => (
-                  <tr key={c.id} className="border-b border-surface-border hover:bg-surface-hover">
+                  <tr key={c.id} className="border-b border-outline-variant hover:bg-blush-tint/40">
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-2.5">
-                        <div className="w-7 h-7 rounded-full bg-brand-light flex items-center justify-center text-brand text-[10px] font-bold flex-shrink-0">
+                        <div className="w-7 h-7 rounded-full bg-rose-deep-light flex items-center justify-center text-rose-deep text-[10px] font-bold flex-shrink-0">
                           {getInitials(c.name)}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-gray-900 truncate max-w-[140px]">{c.name}</p>
-                          <p className="text-[10px] text-gray-400 truncate max-w-[140px]">{c.email}</p>
+                          <p className="text-xs font-semibold text-plum truncate max-w-[140px]">{c.name}</p>
+                          <p className="text-[10px] text-plum/55 truncate max-w-[140px]">{c.email}</p>
                         </div>
                       </div>
                     </td>
                     <td className="px-3 py-2.5 hidden md:table-cell">
-                      <span className="text-xs text-gray-600">{c.phone || '—'}</span>
+                      <span className="text-xs text-plum/75">{c.phone || '—'}</span>
                     </td>
                     <td className="px-3 py-2.5 hidden sm:table-cell">
-                      <span className="text-xs text-gray-600">
+                      <span className="text-xs text-plum/75">
                         {new Date(c.createdAt).toLocaleDateString('en-PK', { year:'numeric', month:'short', day:'numeric' })}
                       </span>
                     </td>
                     <td className="px-3 py-2.5 text-center">
-                      <span className="text-xs font-semibold text-gray-900">{c.orderCount}</span>
+                      <span className="text-xs font-semibold text-plum">{c.orderCount}</span>
                     </td>
                     <td className="px-3 py-2.5 text-right hidden sm:table-cell">
-                      <span className="text-xs font-bold text-brand">
+                      <span className="text-xs font-bold text-rose-deep">
                         {formatPrice(c.totalSpent, PKR_CURRENCY)}
                       </span>
                     </td>
@@ -197,7 +197,7 @@ export default function AdminCustomersPage() {
                     <td className="px-3 py-2.5">
                       <Link
                         href={`/admin/customers/${c.id}`}
-                        className="inline-flex items-center gap-1 text-[10px] text-brand font-semibold hover:text-brand-dark"
+                        className="inline-flex items-center gap-1 text-[10px] text-rose-deep font-semibold hover:text-plum"
                       >
                         <Eye className="w-3 h-3" />
                         View
@@ -212,15 +212,15 @@ export default function AdminCustomersPage() {
 
         {/* Pagination */}
         {meta.totalPages > 1 && (
-          <div className="flex items-center justify-between px-3 py-2.5 border-t border-surface-border bg-surface-page">
-            <p className="text-xs text-gray-500">
+          <div className="flex items-center justify-between px-3 py-2.5 border-t border-outline-variant bg-cream">
+            <p className="text-xs text-plum/65">
               Showing {((meta.page - 1) * meta.limit) + 1}–{Math.min(meta.page * meta.limit, meta.total)} of {meta.total.toLocaleString()}
             </p>
             <div className="flex items-center gap-1">
               <button
                 onClick={() => router.push(`${pathname}?${buildQS({ page: String(meta.page - 1) })}`)}
                 disabled={meta.page <= 1}
-                className="w-7 h-7 flex items-center justify-center border border-surface-border rounded-sm text-gray-500 hover:border-brand hover:text-brand disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-7 h-7 flex items-center justify-center border border-outline-variant rounded-sm text-plum/65 hover:border-rose-deep hover:text-rose-deep disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -237,8 +237,8 @@ export default function AdminCustomersPage() {
                     onClick={() => router.push(`${pathname}?${buildQS({ page: String(p) })}`)}
                     className={`w-7 h-7 text-xs rounded-sm border transition-colors ${
                       meta.page === p
-                        ? 'bg-brand border-brand text-white font-semibold'
-                        : 'border-surface-border text-gray-600 hover:border-brand hover:text-brand'
+                        ? 'bg-rose-deep border-rose-deep text-white font-semibold'
+                        : 'border-outline-variant text-plum/75 hover:border-rose-deep hover:text-rose-deep'
                     }`}
                   >
                     {p}
@@ -248,7 +248,7 @@ export default function AdminCustomersPage() {
               <button
                 onClick={() => router.push(`${pathname}?${buildQS({ page: String(meta.page + 1) })}`)}
                 disabled={meta.page >= meta.totalPages}
-                className="w-7 h-7 flex items-center justify-center border border-surface-border rounded-sm text-gray-500 hover:border-brand hover:text-brand disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-7 h-7 flex items-center justify-center border border-outline-variant rounded-sm text-plum/65 hover:border-rose-deep hover:text-rose-deep disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>

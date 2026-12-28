@@ -154,12 +154,12 @@ export default function AdminBrandsPage() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">Brands</h1>
-          <p className="text-sm text-gray-500 mt-0.5">{brands.length} brands</p>
+          <h1 className="text-xl font-bold text-plum">Brands</h1>
+          <p className="text-sm text-plum/65 mt-0.5">{brands.length} brands</p>
         </div>
         <Button
           onClick={openCreate}
-          className="bg-brand hover:bg-brand-dark text-white text-sm gap-2"
+          className="bg-rose-deep hover:bg-plum text-white text-sm gap-2"
         >
           <Plus className="w-4 h-4" />
           Add Brand
@@ -167,15 +167,15 @@ export default function AdminBrandsPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white border border-surface-border rounded overflow-hidden">
+      <div className="bg-white border border-outline-variant rounded overflow-hidden">
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow className="bg-surface-page">
-                <TableHead className="text-xs font-bold text-gray-500 uppercase tracking-wide">Brand</TableHead>
-                <TableHead className="text-xs font-bold text-gray-500 uppercase tracking-wide">Slug</TableHead>
-                <TableHead className="text-xs font-bold text-gray-500 uppercase tracking-wide">Products</TableHead>
-                <TableHead className="text-xs font-bold text-gray-500 uppercase tracking-wide text-right">Actions</TableHead>
+              <TableRow className="bg-cream">
+                <TableHead className="text-xs font-bold text-plum/65 uppercase tracking-wide">Brand</TableHead>
+                <TableHead className="text-xs font-bold text-plum/65 uppercase tracking-wide">Slug</TableHead>
+                <TableHead className="text-xs font-bold text-plum/65 uppercase tracking-wide">Products</TableHead>
+                <TableHead className="text-xs font-bold text-plum/65 uppercase tracking-wide text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -196,8 +196,8 @@ export default function AdminBrandsPage() {
               ) : brands.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={4} className="text-center py-12">
-                    <Tag className="w-10 h-10 text-gray-300 mx-auto mb-3" />
-                    <p className="text-sm text-gray-500">No brands yet</p>
+                    <Tag className="w-10 h-10 text-plum/40 mx-auto mb-3" />
+                    <p className="text-sm text-plum/65">No brands yet</p>
                     <Button variant="outline" size="sm" className="mt-3 text-xs" onClick={openCreate}>
                       Add first brand
                     </Button>
@@ -205,10 +205,10 @@ export default function AdminBrandsPage() {
                 </TableRow>
               ) : (
                 brands.map(brand => (
-                  <TableRow key={brand.id} className="hover:bg-surface-hover border-b border-surface-border">
+                  <TableRow key={brand.id} className="hover:bg-blush-tint/40 border-b border-outline-variant">
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <div className="w-12 h-8 border border-surface-border rounded bg-surface-hover flex items-center justify-center overflow-hidden flex-shrink-0">
+                        <div className="w-12 h-8 border border-outline-variant rounded bg-blush-tint/40 flex items-center justify-center overflow-hidden flex-shrink-0">
                           {brand.logo ? (
                             <Image
                               src={brand.logo}
@@ -218,17 +218,17 @@ export default function AdminBrandsPage() {
                               className="object-contain"
                             />
                           ) : (
-                            <Tag className="w-4 h-4 text-gray-300" />
+                            <Tag className="w-4 h-4 text-plum/40" />
                           )}
                         </div>
-                        <span className="text-sm font-semibold text-gray-900">{brand.name}</span>
+                        <span className="text-sm font-semibold text-plum">{brand.name}</span>
                       </div>
                     </TableCell>
                     <TableCell>
-                      <span className="text-xs font-mono text-gray-500">{brand.slug}</span>
+                      <span className="text-xs font-mono text-plum/65">{brand.slug}</span>
                     </TableCell>
                     <TableCell>
-                      <span className="text-sm text-gray-600">
+                      <span className="text-sm text-plum/75">
                         {brand._count.products} product{brand._count.products !== 1 ? 's' : ''}
                       </span>
                     </TableCell>
@@ -238,7 +238,7 @@ export default function AdminBrandsPage() {
                           variant="ghost"
                           size="sm"
                           onClick={() => openEdit(brand)}
-                          className="h-7 px-2 text-xs text-brand hover:bg-brand-muted"
+                          className="h-7 px-2 text-xs text-rose-deep hover:bg-blush-tint"
                         >
                           <Edit className="w-3.5 h-3.5 mr-1" />
                           Edit
@@ -272,32 +272,32 @@ export default function AdminBrandsPage() {
 
           <div className="space-y-4 py-2">
             <div>
-              <Label className="text-xs font-semibold text-gray-700 mb-1 block">
+              <Label className="text-xs font-semibold text-plum/85 mb-1 block">
                 Brand Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 value={formData.name}
                 onChange={e => handleNameChange(e.target.value)}
                 placeholder="e.g. Dell"
-                className="border-surface-border text-sm"
+                className="border-outline-variant text-sm"
               />
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-gray-700 mb-1 block">URL Slug</Label>
+              <Label className="text-xs font-semibold text-plum/85 mb-1 block">URL Slug</Label>
               <div className="flex gap-2">
                 <Input
                   value={formData.slug}
                   onChange={e => setFormData(prev => ({ ...prev, slug: e.target.value }))}
                   placeholder="dell"
-                  className="border-surface-border text-sm font-mono"
+                  className="border-outline-variant text-sm font-mono"
                 />
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => setFormData(prev => ({ ...prev, slug: slugify(prev.name) }))}
-                  className="text-xs whitespace-nowrap border-surface-border"
+                  className="text-xs whitespace-nowrap border-outline-variant"
                 >
                   Auto
                 </Button>
@@ -305,10 +305,10 @@ export default function AdminBrandsPage() {
             </div>
 
             <div>
-              <Label className="text-xs font-semibold text-gray-700 mb-1 block">Logo</Label>
+              <Label className="text-xs font-semibold text-plum/85 mb-1 block">Logo</Label>
               {formData.logo ? (
                 <div className="flex items-center gap-3">
-                  <div className="w-24 h-12 border border-surface-border rounded bg-surface-hover flex items-center justify-center overflow-hidden">
+                  <div className="w-24 h-12 border border-outline-variant rounded bg-blush-tint/40 flex items-center justify-center overflow-hidden">
                     <Image
                       src={formData.logo}
                       alt="Brand logo"
@@ -336,11 +336,11 @@ export default function AdminBrandsPage() {
                   }}
                   onUploadError={err => {toast.error(`Upload failed: ${err.message}`)}}
                   appearance={{
-                    button: 'bg-brand hover:bg-brand-dark text-white text-xs px-3 py-1.5 rounded-sm',
+                    button: 'bg-rose-deep hover:bg-plum text-white text-xs px-3 py-1.5 rounded-sm',
                   }}
                 />
               )}
-              <p className="text-[11px] text-gray-400 mt-1">PNG recommended · Max 1MB · Transparent background</p>
+              <p className="text-[11px] text-plum/55 mt-1">PNG recommended · Max 1MB · Transparent background</p>
             </div>
           </div>
 
@@ -349,14 +349,14 @@ export default function AdminBrandsPage() {
               variant="outline"
               onClick={closeDialog}
               disabled={saving}
-              className="text-sm border-surface-border"
+              className="text-sm border-outline-variant"
             >
               Cancel
             </Button>
             <Button
               onClick={handleSave}
               disabled={saving || !formData.name.trim()}
-              className="bg-brand hover:bg-brand-dark text-white text-sm"
+              className="bg-rose-deep hover:bg-plum text-white text-sm"
             >
               {saving ? (
                 <><Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" />Saving...</>
@@ -374,7 +374,7 @@ export default function AdminBrandsPage() {
           <DialogHeader>
             <DialogTitle className="text-base font-bold text-red-600">Delete Brand?</DialogTitle>
           </DialogHeader>
-          <p className="text-sm text-gray-600 py-2">
+          <p className="text-sm text-plum/75 py-2">
             This will permanently delete the brand. Products using this brand will have their brand set to none.
           </p>
           <DialogFooter className="gap-2">

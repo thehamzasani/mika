@@ -5,12 +5,15 @@ import { Package, ChevronRight } from 'lucide-react'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { formatDate, formatPrice } from '@/lib/utils'
-import { ORDER_STATUSES, PAYMENT_METHODS, PKR_CURRENCY } from '@/lib/constants'
+import { ORDER_STATUSES, PAYMENT_METHODS } from '@/lib/constants'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'My Orders',
+  description: 'Track and review your Mika orders.',
 }
+
+export const dynamic = 'force-dynamic'
 
 export default async function OrdersPage() {
   const session = await auth()
@@ -27,30 +30,40 @@ export default async function OrdersPage() {
   })
 
   return (
-    <main className="bg-surface-page min-h-screen pb-16 md:pb-0">
-      <div className="max-w-screen-xl mx-auto px-3 md:px-6 lg:px-8 py-4">
-        {/* Header */}
-        <div className="flex items-center gap-2 mb-4">
-          <Package className="w-5 h-5 text-brand" />
-          <h1 className="text-lg font-bold text-gray-900">My Orders</h1>
+    <main className="bg-cream">
+      <div className="mx-auto max-w-container px-5 pb-16 pt-6 sm:px-6 sm:pt-8 lg:px-8">
+        <div className="mb-6 max-w-2xl">
+          <p className="text-label-sm uppercase tracking-[0.12em] text-rose-deep">
+            Your account
+          </p>
+          <h1 className="mt-1 font-display text-display-lg-mobile font-semibold text-plum sm:text-[40px] sm:leading-tight">
+            My Orders
+          </h1>
+          <p className="mt-2 text-body-lg text-plum/75">
+            Follow every twirl from our studio to your doorstep.
+          </p>
         </div>
 
         {orders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center bg-white border border-surface-border rounded p-6">
-            <Package className="w-12 h-12 text-gray-200 mb-3" />
-            <p className="text-sm font-semibold text-gray-700 mb-1">No orders yet</p>
-            <p className="text-xs text-gray-400 mb-4">
+          <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-outline-variant bg-white px-6 py-16 text-center shadow-soft">
+            <span className="flex size-16 items-center justify-center rounded-full bg-blush-tint text-rose-deep">
+              <Package className="size-8" aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 font-heading text-title-md font-semibold text-plum">
+              No orders yet
+            </h2>
+            <p className="mt-1.5 max-w-sm text-body-md text-plum/70">
               Your orders will appear here after you make a purchase.
             </p>
             <Link
               href="/products"
-              className="bg-brand hover:bg-brand-dark text-white font-semibold text-sm px-4 py-2 rounded-sm transition-colors"
+              className="mt-6 inline-flex items-center justify-center rounded-full bg-rose-deep px-6 py-3 text-label-lg text-white shadow-sm transition-colors duration-150 hover:bg-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
             >
-              Start Shopping
+              Browse frocks
             </Link>
           </div>
         ) : (
-          <div className="space-y-2">
+          <div className="flex flex-col gap-3">
             {orders.map((order) => {
               const statusStyle =
                 ORDER_STATUSES[order.status as keyof typeof ORDER_STATUSES]
@@ -61,51 +74,51 @@ export default async function OrdersPage() {
                 <Link
                   key={order.id}
                   href={`/orders/${order.id}`}
-                  className="block bg-white border border-surface-border rounded p-3 hover:border-brand transition-colors"
+                  className="group block rounded-2xl border border-outline-variant bg-white p-4 shadow-soft transition-all duration-150 hover:-translate-y-0.5 hover:border-blush hover:shadow-soft-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-5"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      {/* Order number + date */}
-                      <div className="flex items-center gap-2 flex-wrap mb-2">
-                        <span className="font-mono text-xs font-bold text-gray-900">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0 flex-1">
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-body-md font-bold text-plum">
                           {order.orderNumber}
                         </span>
-                        <span className="text-[10px] text-gray-400">
+                        <span className="text-body-sm text-plum/60">
                           {formatDate(order.createdAt)}
                         </span>
                       </div>
 
-                      {/* Badges */}
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {/* Status badge */}
+                      <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm border ${statusStyle?.badgeClass ?? 'bg-gray-50 text-gray-700 border-gray-200'}`}
+                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                            statusStyle?.badgeClass ??
+                            'border-outline-variant bg-cream text-plum'
+                          }`}
                         >
                           {statusStyle?.label ?? order.status}
                         </span>
-
-                        {/* Payment method badge */}
                         <span
-                          className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-sm border ${paymentMethod?.badgeClass ?? 'bg-gray-50 text-gray-700 border-gray-200'}`}
+                          className={`rounded-full border px-2.5 py-0.5 text-[10px] font-semibold ${
+                            paymentMethod?.badgeClass ??
+                            'border-outline-variant bg-cream text-plum'
+                          }`}
                         >
                           {paymentMethod?.shortLabel ?? order.paymentMethod}
                         </span>
-
-                        {/* Item count */}
-                        <span className="text-[10px] text-gray-400">
-                          {order._count.items} item{order._count.items !== 1 ? 's' : ''}
+                        <span className="text-body-sm text-plum/60">
+                          {order._count.items} item
+                          {order._count.items !== 1 ? 's' : ''}
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      {/* Total */}
-                      <div className="text-right">
-                        <p className="text-sm font-bold text-brand">
-                          {formatPrice(Number(order.total), PKR_CURRENCY)}
-                        </p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-gray-300" />
+                    <div className="flex shrink-0 items-center gap-2">
+                      <span className="font-heading text-title-md font-semibold tabular-nums text-rose-deep">
+                        {formatPrice(Number(order.total))}
+                      </span>
+                      <ChevronRight
+                        className="size-5 text-outline transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-rose-deep"
+                        aria-hidden="true"
+                      />
                     </div>
                   </div>
                 </Link>

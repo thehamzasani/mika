@@ -32,6 +32,14 @@ export async function GET(
         items: {
           include: {
             product: { select: { id: true, name: true, slug: true, images: true } },
+            variant: {
+              select: {
+                name: true,
+                value: true,
+                color: { select: { name: true } },
+                size: { select: { label: true } },
+              },
+            },
           },
         },
         statusHistory: {

@@ -1,90 +1,61 @@
-// src/app/layout.tsx
 import type { Metadata } from 'next'
-import { Inter } from 'next/font/google'
+import '@fontsource-variable/fredoka'
+import '@fontsource-variable/nunito'
 import './globals.css'
 import { Providers } from '@/components/layout/Providers'
-
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
-  display: 'swap',
-})
+import { brand } from '@/config/brand'
 
 export const metadata: Metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
   ),
   title: {
-    template: '%s | TechBazaar PK',
-    default:  'TechBazaar PK — Computer Store Pakistan',
+    template: brand.seo.titleTemplate,
+    default: brand.seo.titleDefault,
   },
-  description:
-    'Pakistan\'s trusted online computer store. Buy laptops, gaming PCs, monitors, peripherals, and components. JazzCash, Easypaisa & COD available nationwide.',
-  keywords: [
-    'laptops pakistan',
-    'buy laptop online pakistan',
-    'gaming laptop pakistan',
-    'computer store pakistan',
-    'computer store lahore',
-    'buy gpu pakistan',
-    'graphics card pakistan',
-    'gaming pc pakistan',
-    'peripherals pakistan',
-    'monitor pakistan',
-    'mechanical keyboard pakistan',
-    'wireless mouse pakistan',
-    'ssd pakistan',
-    'ram pakistan',
-    'techbazaar',
-    'tech store pakistan',
-    'easypaisa shopping',
-    'jazzcash shopping',
-    'cod electronics pakistan',
-  ],
-  authors:  [{ name: 'TechBazaar PK' }],
-  creator:  'TechBazaar PK',
-  publisher: 'TechBazaar PK',
+  description: brand.seo.description,
+  keywords: [...brand.seo.keywords],
+  authors: [{ name: brand.name }],
+  creator: brand.name,
+  publisher: brand.name,
   robots: {
-    index:  true,
+    index: true,
     follow: true,
     googleBot: {
-      index:           true,
-      follow:          true,
+      index: true,
+      follow: true,
       'max-image-preview': 'large',
-      'max-snippet':       -1,
+      'max-snippet': -1,
     },
   },
   openGraph: {
-    type:        'website',
-    locale:      'en_PK',
-    url:          process.env.NEXT_PUBLIC_APP_URL,
-    siteName:    'TechBazaar PK',
-    title:       'TechBazaar PK — Computer Store Pakistan',
-    description: 'Pakistan\'s trusted online computer store. Laptops, gaming PCs, monitors, peripherals & components.',
+    type: 'website',
+    locale: 'en_PK',
+    url: process.env.NEXT_PUBLIC_APP_URL,
+    siteName: brand.name,
+    title: brand.seo.titleDefault,
+    description: brand.seo.description,
     images: [
       {
-        url:    '/og-image.png',
-        width:  1200,
+        url: '/og-image.png',
+        width: 1200,
         height: 630,
-        alt:    'TechBazaar PK',
+        alt: brand.name,
       },
     ],
   },
   twitter: {
-    card:        'summary_large_image',
-    title:       'TechBazaar PK — Computer Store Pakistan',
-    description: 'Pakistan\'s trusted online computer store.',
-    images:      ['/og-image.png'],
+    card: 'summary_large_image',
+    title: brand.seo.titleDefault,
+    description: brand.seo.description,
+    images: ['/og-image.png'],
   },
   alternates: {
     canonical: process.env.NEXT_PUBLIC_APP_URL,
   },
   icons: {
-    icon:    '/favicon.ico',
-    apple:   '/apple-touch-icon.png',
-    shortcut: '/favicon-16x16.png',
+    icon: '/favicon.ico',
   },
-  manifest: '/manifest.json',
   verification: {
     // Add Google Search Console verification code here when ready:
     // google: 'your-verification-code',
@@ -94,21 +65,21 @@ export const metadata: Metadata = {
 // Organization JSON-LD
 const orgJsonLd = {
   '@context': 'https://schema.org',
-  '@type':    'Organization',
-  name:       'TechBazaar PK',
-  url:        process.env.NEXT_PUBLIC_APP_URL,
-  logo:       `${process.env.NEXT_PUBLIC_APP_URL}/logo.png`,
+  '@type': 'Organization',
+  name: brand.name,
+  url: process.env.NEXT_PUBLIC_APP_URL,
+  logo: `${process.env.NEXT_PUBLIC_APP_URL}/favicon.ico`,
   contactPoint: {
-    '@type':           'ContactPoint',
-    telephone:         process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? '',
-    contactType:       'customer service',
-    areaServed:        'PK',
+    '@type': 'ContactPoint',
+    telephone: brand.contact.phone,
+    contactType: 'customer service',
+    areaServed: 'PK',
     availableLanguage: ['English', 'Urdu'],
   },
   address: {
-    '@type':          'PostalAddress',
-    addressCountry:   'PK',
-    addressLocality:  process.env.NEXT_PUBLIC_STORE_ADDRESS ?? 'Pakistan',
+    '@type': 'PostalAddress',
+    addressCountry: 'PK',
+    addressLocality: brand.contact.address,
   },
   sameAs: [],
 }
@@ -119,17 +90,15 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en">
       <head>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
         />
       </head>
-      <body className="font-sans antialiased bg-surface-page text-gray-900 min-h-screen">
-        <Providers>
-          {children}
-        </Providers>
+      <body className="font-sans antialiased bg-background text-foreground min-h-screen">
+        <Providers>{children}</Providers>
       </body>
     </html>
   )

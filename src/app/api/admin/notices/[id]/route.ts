@@ -2,7 +2,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { noticeSchema, baseNoticeSchema } from '@/lib/validations/notice'
+import { baseNoticeSchema } from '@/lib/validations/notice'
 import type { ApiResponse } from '@/types'
 
 export const dynamic = 'force-dynamic'

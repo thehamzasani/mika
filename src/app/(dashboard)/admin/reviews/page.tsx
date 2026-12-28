@@ -169,28 +169,28 @@ export default function AdminReviewsPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-lg font-bold text-gray-900">Reviews</h1>
-          <p className="text-xs text-gray-400">{meta.total.toLocaleString()} total reviews</p>
+          <h1 className="text-lg font-bold text-plum">Reviews</h1>
+          <p className="text-xs text-plum/55">{meta.total.toLocaleString()} total reviews</p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="bg-white border border-surface-border rounded p-3 flex flex-wrap items-end gap-3">
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-500">
+      <div className="bg-white border border-outline-variant rounded p-3 flex flex-wrap items-end gap-3">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-plum/65">
           <Filter className="w-3.5 h-3.5" />
           Filters
         </div>
 
         {/* Rating filter */}
         <div>
-          <label className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide block mb-1">Rating</label>
+          <label className="text-[10px] font-semibold text-plum/65 uppercase tracking-wide block mb-1">Rating</label>
           <div className="flex items-center gap-1">
             <button
               onClick={() => setRatingFilter('')}
               className={`text-[10px] font-semibold px-2 py-1 rounded-sm border transition-colors ${
                 ratingFilter === ''
-                  ? 'bg-brand border-brand text-white'
-                  : 'border-surface-border text-gray-600 hover:border-brand'
+                  ? 'bg-rose-deep border-rose-deep text-white'
+                  : 'border-outline-variant text-plum/75 hover:border-rose-deep'
               }`}
             >
               All
@@ -201,8 +201,8 @@ export default function AdminReviewsPage() {
                 onClick={() => setRatingFilter(String(r))}
                 className={`text-[10px] font-semibold px-2 py-1 rounded-sm border transition-colors flex items-center gap-0.5 ${
                   ratingFilter === String(r)
-                    ? 'bg-brand border-brand text-white'
-                    : 'border-surface-border text-gray-600 hover:border-brand'
+                    ? 'bg-rose-deep border-rose-deep text-white'
+                    : 'border-outline-variant text-plum/75 hover:border-rose-deep'
                 }`}
               >
                 {r}<Star className="w-2.5 h-2.5" />
@@ -213,7 +213,7 @@ export default function AdminReviewsPage() {
 
         {/* Verified filter */}
         <div>
-          <label className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide block mb-1">Verified</label>
+          <label className="text-[10px] font-semibold text-plum/65 uppercase tracking-wide block mb-1">Verified</label>
           <div className="flex items-center gap-1">
             {[
               { value: '',      label: 'All' },
@@ -225,8 +225,8 @@ export default function AdminReviewsPage() {
                 onClick={() => setVerifiedFilter(value)}
                 className={`text-[10px] font-semibold px-2 py-1 rounded-sm border transition-colors ${
                   verifiedFilter === value
-                    ? 'bg-brand border-brand text-white'
-                    : 'border-surface-border text-gray-600 hover:border-brand'
+                    ? 'bg-rose-deep border-rose-deep text-white'
+                    : 'border-outline-variant text-plum/75 hover:border-rose-deep'
                 }`}
               >
                 {label}
@@ -239,14 +239,14 @@ export default function AdminReviewsPage() {
           {hasFilters && (
             <button
               onClick={clearFilters}
-              className="text-xs text-gray-500 hover:text-brand underline"
+              className="text-xs text-plum/65 hover:text-rose-deep underline"
             >
               Clear
             </button>
           )}
           <button
             onClick={applyFilters}
-            className="bg-brand text-white text-xs font-semibold px-3 py-1.5 rounded-sm hover:bg-brand-dark transition-colors"
+            className="bg-rose-deep text-white text-xs font-semibold px-3 py-1.5 rounded-sm hover:bg-plum transition-colors"
           >
             Apply
           </button>
@@ -254,13 +254,13 @@ export default function AdminReviewsPage() {
       </div>
 
       {/* Reviews table */}
-      <div className="bg-white border border-surface-border rounded overflow-hidden">
+      <div className="bg-white border border-outline-variant rounded overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-surface-page border-b border-surface-border">
+              <tr className="bg-cream border-b border-outline-variant">
                 {['Product', 'Customer', 'Rating', 'Review', 'Verified', 'Date', ''].map((h) => (
-                  <th key={h} className="text-left text-xs font-bold text-gray-500 uppercase tracking-wide px-3 py-2.5 whitespace-nowrap">
+                  <th key={h} className="text-left text-xs font-bold text-plum/65 uppercase tracking-wide px-3 py-2.5 whitespace-nowrap">
                     {h}
                   </th>
                 ))}
@@ -269,21 +269,21 @@ export default function AdminReviewsPage() {
             <tbody>
               {loading ? (
                 Array.from({ length: 8 }).map((_, i) => (
-                  <tr key={i} className="border-b border-surface-border">
+                  <tr key={i} className="border-b border-outline-variant">
                     {Array.from({ length: 7 }).map((_, j) => (
                       <td key={j} className="px-3 py-2.5">
-                        <div className="h-3 bg-gray-100 rounded animate-pulse w-16" />
+                        <div className="h-3 bg-blush-tint/50 rounded animate-pulse w-16" />
                       </td>
                     ))}
                   </tr>
                 ))
               ) : reviews.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="text-center py-12 text-xs text-gray-400">
+                  <td colSpan={7} className="text-center py-12 text-xs text-plum/55">
                     <Star className="w-6 h-6 mx-auto mb-2 text-gray-200" />
                     No reviews found
                     {hasFilters && (
-                      <> — <button onClick={clearFilters} className="text-brand underline">clear filters</button></>
+                      <> — <button onClick={clearFilters} className="text-rose-deep underline">clear filters</button></>
                     )}
                   </td>
                 </tr>
@@ -291,14 +291,14 @@ export default function AdminReviewsPage() {
                 reviews.map((review) => (
                   <tr
                     key={review.id}
-                    className={`border-b border-surface-border hover:bg-surface-hover ${
+                    className={`border-b border-outline-variant hover:bg-blush-tint/40 ${
                       processing === review.id ? 'opacity-50 pointer-events-none' : ''
                     }`}
                   >
                     {/* Product */}
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-2 max-w-[180px]">
-                        <div className="w-8 h-8 flex-shrink-0 border border-surface-border rounded bg-surface-hover overflow-hidden">
+                        <div className="w-8 h-8 flex-shrink-0 border border-outline-variant rounded bg-blush-tint/40 overflow-hidden">
                           <Image
                             src={review.product.image}
                             alt={review.product.name}
@@ -308,7 +308,7 @@ export default function AdminReviewsPage() {
                         </div>
                         <Link
                           href={`/admin/products`}
-                          className="text-[10px] font-semibold text-gray-900 hover:text-brand truncate leading-tight"
+                          className="text-[10px] font-semibold text-plum hover:text-rose-deep truncate leading-tight"
                         >
                           {review.product.name}
                         </Link>
@@ -318,16 +318,16 @@ export default function AdminReviewsPage() {
                     {/* Customer */}
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-1.5">
-                        <div className="w-6 h-6 rounded-full bg-brand-light flex items-center justify-center text-brand text-[10px] font-bold flex-shrink-0">
+                        <div className="w-6 h-6 rounded-full bg-rose-deep-light flex items-center justify-center text-rose-deep text-[10px] font-bold flex-shrink-0">
                           {getInitial(review.user.name)}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-gray-900 truncate max-w-[100px]">
+                          <p className="text-xs font-semibold text-plum truncate max-w-[100px]">
                             {review.user.name}
                           </p>
                           <Link
                             href={`/admin/customers/${review.user.id}`}
-                            className="text-[10px] text-gray-400 hover:text-brand truncate max-w-[100px] block"
+                            className="text-[10px] text-plum/55 hover:text-rose-deep truncate max-w-[100px] block"
                           >
                             View profile
                           </Link>
@@ -338,15 +338,15 @@ export default function AdminReviewsPage() {
                     {/* Rating */}
                     <td className="px-3 py-2.5">
                       <Stars rating={review.rating} />
-                      <span className="text-[10px] text-gray-400">{review.rating}/5</span>
+                      <span className="text-[10px] text-plum/55">{review.rating}/5</span>
                     </td>
 
                     {/* Review body */}
                     <td className="px-3 py-2.5 max-w-[220px]">
                       {review.title && (
-                        <p className="text-xs font-semibold text-gray-900 truncate">{review.title}</p>
+                        <p className="text-xs font-semibold text-plum truncate">{review.title}</p>
                       )}
-                      <p className="text-[10px] text-gray-500 line-clamp-2 leading-relaxed">
+                      <p className="text-[10px] text-plum/65 line-clamp-2 leading-relaxed">
                         {review.body}
                       </p>
                     </td>
@@ -359,13 +359,13 @@ export default function AdminReviewsPage() {
                           Verified
                         </span>
                       ) : (
-                        <span className="text-[10px] text-gray-400">Unverified</span>
+                        <span className="text-[10px] text-plum/55">Unverified</span>
                       )}
                     </td>
 
                     {/* Date */}
                     <td className="px-3 py-2.5">
-                      <span className="text-xs text-gray-500 whitespace-nowrap">
+                      <span className="text-xs text-plum/65 whitespace-nowrap">
                         {new Date(review.createdAt).toLocaleDateString('en-PK', {
                           year: 'numeric', month: 'short', day: 'numeric',
                         })}
@@ -380,8 +380,8 @@ export default function AdminReviewsPage() {
                           title={review.isVerified ? 'Unverify' : 'Verify'}
                           className={`transition-colors ${
                             review.isVerified
-                              ? 'text-green-600 hover:text-gray-400'
-                              : 'text-gray-400 hover:text-green-600'
+                              ? 'text-green-600 hover:text-plum/55'
+                              : 'text-plum/55 hover:text-green-600'
                           }`}
                         >
                           <CheckCircle className="w-3.5 h-3.5" />
@@ -389,7 +389,7 @@ export default function AdminReviewsPage() {
                         <button
                           onClick={() => deleteReview(review)}
                           title="Delete review"
-                          className="text-gray-400 hover:text-red-500 transition-colors"
+                          className="text-plum/55 hover:text-red-500 transition-colors"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -404,15 +404,15 @@ export default function AdminReviewsPage() {
 
         {/* Pagination */}
         {meta.totalPages > 1 && (
-          <div className="flex items-center justify-between px-3 py-2.5 border-t border-surface-border bg-surface-page">
-            <p className="text-xs text-gray-500">
+          <div className="flex items-center justify-between px-3 py-2.5 border-t border-outline-variant bg-cream">
+            <p className="text-xs text-plum/65">
               {((meta.page - 1) * meta.limit) + 1}–{Math.min(meta.page * meta.limit, meta.total)} of {meta.total}
             </p>
             <div className="flex items-center gap-1">
               <button
                 onClick={() => router.push(`${pathname}?${buildQS({ page: String(meta.page - 1) })}`)}
                 disabled={meta.page <= 1}
-                className="w-7 h-7 flex items-center justify-center border border-surface-border rounded-sm text-gray-500 hover:border-brand hover:text-brand disabled:opacity-40"
+                className="w-7 h-7 flex items-center justify-center border border-outline-variant rounded-sm text-plum/65 hover:border-rose-deep hover:text-rose-deep disabled:opacity-40"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -429,8 +429,8 @@ export default function AdminReviewsPage() {
                     onClick={() => router.push(`${pathname}?${buildQS({ page: String(p) })}`)}
                     className={`w-7 h-7 text-xs rounded-sm border transition-colors ${
                       meta.page === p
-                        ? 'bg-brand border-brand text-white font-semibold'
-                        : 'border-surface-border text-gray-600 hover:border-brand hover:text-brand'
+                        ? 'bg-rose-deep border-rose-deep text-white font-semibold'
+                        : 'border-outline-variant text-plum/75 hover:border-rose-deep hover:text-rose-deep'
                     }`}
                   >
                     {p}
@@ -440,7 +440,7 @@ export default function AdminReviewsPage() {
               <button
                 onClick={() => router.push(`${pathname}?${buildQS({ page: String(meta.page + 1) })}`)}
                 disabled={meta.page >= meta.totalPages}
-                className="w-7 h-7 flex items-center justify-center border border-surface-border rounded-sm text-gray-500 hover:border-brand hover:text-brand disabled:opacity-40"
+                className="w-7 h-7 flex items-center justify-center border border-outline-variant rounded-sm text-plum/65 hover:border-rose-deep hover:text-rose-deep disabled:opacity-40"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>

@@ -1,197 +1,154 @@
 // src/components/product/ProductVariantSelector.tsx
 'use client'
 
-import { formatPrice } from '@/lib/utils'
-import { PKR_CURRENCY } from '@/lib/constants'
-
-interface Variant {
-  id: string
-  name: string
-  value: string
-  priceModifier: number
-  stock: number
-  sku: string | null
-  isActive: boolean
-}
+import { formatSizeLabel } from '@/lib/catalog'
+import type {
+  StorefrontColor,
+  StorefrontSize,
+  StorefrontVariant,
+} from '@/types'
 
 interface ProductVariantSelectorProps {
-  variants: Variant[]
-  selectedVariantId: string | null
-  onSelect: (variant: Variant | null) => void
+  colors: StorefrontColor[]
+  sizes: StorefrontSize[]
+  variants: StorefrontVariant[]
+  selectedColorId: string | null
+  selectedSizeId: string | null
+  onColorChange: (colorId: string) => void
+  onSizeChange: (sizeId: string) => void
+  onOpenSizeGuide: () => void
 }
 
-// Group variants by their name (e.g. "Color", "RAM", "Storage")
-function groupVariants(variants: Variant[]): Record<string, Variant[]> {
-  const groups: Record<string, Variant[]> = {}
-  for (const v of variants) {
-    if (!groups[v.name]) groups[v.name] = []
-    groups[v.name].push(v)
-  }
-  return groups
-}
-
-// Detect if a variant group looks like a color group
-const COLOR_NAMES = ['color', 'colour', 'رنگ']
-function isColorGroup(name: string): boolean {
-  return COLOR_NAMES.includes(name.toLowerCase())
-}
-
-// Map common color names to CSS colors
-const COLOR_MAP: Record<string, string> = {
-  black: '#1a1a1a',
-  white: '#f5f5f5',
-  silver: '#c0c0c0',
-  gray: '#888888',
-  grey: '#888888',
-  red: '#ef4444',
-  blue: '#3b82f6',
-  green: '#22c55e',
-  yellow: '#eab308',
-  orange: '#f97316',
-  purple: '#a855f7',
-  pink: '#ec4899',
-  gold: '#d4af37',
-  rose: '#fb7185',
-  blueberry: '#3b5998',
-  'off-white': '#f5f5dc',
-  'space gray': '#4a4a4a',
-  'midnight green': '#2f4f4f',
-  'pacific blue': '#006994',
-  'sierra blue': '#5e8ea7',
-}
-
-function getSwatchColor(value: string): string {
-  return COLOR_MAP[value.toLowerCase()] ?? '#888888'
-}
-
+/**
+ * Mika colour swatches + age-size pills.
+ * Size pills are disabled when the selected colour has no stock for that size.
+ */
 export function ProductVariantSelector({
+  colors,
+  sizes,
   variants,
-  selectedVariantId,
-  onSelect,
+  selectedColorId,
+  selectedSizeId,
+  onColorChange,
+  onSizeChange,
+  onOpenSizeGuide,
 }: ProductVariantSelectorProps) {
-  if (!variants || variants.length === 0) return null
+  const selectedColor = colors.find((c) => c.id === selectedColorId) ?? null
 
-  const groups = groupVariants(variants)
+  function variantFor(size: StorefrontSize): StorefrontVariant | undefined {
+    return variants.find(
+      (v) =>
+        v.colorId === selectedColorId &&
+        (v.sizeId === size.id || v.value === size.label)
+    )
+  }
 
-  function handleSelect(variant: Variant) {
-    if (variant.stock === 0) return
-    if (variant.id === selectedVariantId) {
-      onSelect(null) // deselect
-    } else {
-      onSelect(variant)
-    }
+  function sizeAvailable(size: StorefrontSize): boolean {
+    const match = variantFor(size)
+    if (!match) return false
+    return match.stock > 0
   }
 
   return (
-    <div className="space-y-3">
-      {Object.entries(groups).map(([groupName, groupVariants]) => {
-        const isColor = isColorGroup(groupName)
-        const selectedInGroup = groupVariants.find(
-          (v) => v.id === selectedVariantId
-        )
-
-        return (
-          <div key={groupName}>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="text-xs font-semibold text-gray-700">
-                {groupName}:
-              </span>
-              {selectedInGroup && (
-                <span className="text-xs text-brand font-semibold">
-                  {selectedInGroup.value}
-                  {selectedInGroup.priceModifier !== 0 && (
-                    <span className="text-gray-500 font-normal ml-1">
-                      ({selectedInGroup.priceModifier > 0 ? '+' : ''}
-                      {formatPrice(selectedInGroup.priceModifier, PKR_CURRENCY)})
-                    </span>
-                  )}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {groupVariants.map((variant) => {
-                const isSelected = variant.id === selectedVariantId
-                const isOutOfStock = variant.stock === 0
-
-                if (isColor) {
-                  // Circular swatch for color variants
-                  const swatchColor = getSwatchColor(variant.value)
-                  return (
-                    <button
-                      key={variant.id}
-                      onClick={() => handleSelect(variant)}
-                      disabled={isOutOfStock}
-                      title={
-                        isOutOfStock
-                          ? `${variant.value} — Out of stock`
-                          : variant.value
-                      }
-                      className={`relative w-7 h-7 rounded-full border-2 transition-all ${
-                        isSelected
-                          ? 'border-brand ring-2 ring-brand ring-offset-1'
-                          : 'border-transparent hover:border-gray-400'
-                      } ${
-                        isOutOfStock
-                          ? 'opacity-40 cursor-not-allowed'
-                          : 'cursor-pointer'
-                      }`}
-                      style={{ backgroundColor: swatchColor }}
-                      aria-label={`Select ${variant.value}${isOutOfStock ? ' (Out of stock)' : ''}`}
-                      aria-pressed={isSelected}
-                    >
-                      {isOutOfStock && (
-                        <span
-                          className="absolute inset-0 flex items-center justify-center"
-                          aria-hidden="true"
-                        >
-                          <span
-                            className="block w-full h-px bg-white/70 rotate-45 absolute"
-                            style={{ top: '50%' }}
-                          />
-                        </span>
-                      )}
-                    </button>
-                  )
-                }
-
-                // Pill button for non-color variants
-                return (
-                  <button
-                    key={variant.id}
-                    onClick={() => handleSelect(variant)}
-                    disabled={isOutOfStock}
-                    aria-pressed={isSelected}
-                    className={`relative px-3 py-1.5 text-xs font-semibold border rounded-sm transition-all ${
-                      isSelected
-                        ? 'bg-brand text-white border-brand'
-                        : isOutOfStock
-                        ? 'border-gray-200 text-gray-400 bg-gray-50 opacity-50 cursor-not-allowed'
-                        : 'border-surface-border text-gray-700 bg-white hover:border-brand hover:text-brand'
-                    }`}
-                  >
-                    {isOutOfStock ? (
-                      <span className="line-through">{variant.value}</span>
-                    ) : (
-                      variant.value
-                    )}
-                    {variant.priceModifier !== 0 && !isOutOfStock && (
-                      <span
-                        className={`ml-1 text-[10px] ${
-                          isSelected ? 'text-white/80' : 'text-gray-400'
-                        }`}
-                      >
-                        {variant.priceModifier > 0 ? '+' : ''}
-                        {formatPrice(variant.priceModifier, PKR_CURRENCY)}
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
+    <div className="flex flex-col gap-5">
+      {colors.length > 0 && (
+        <div className="flex flex-col gap-2.5 border-t border-rose-deep/15 pt-4">
+          <div className="flex items-center gap-2">
+            <span className="text-title-sm font-bold text-plum">Colour:</span>
+            <span className="text-body-md text-plum/75">
+              {selectedColor?.name ?? 'Choose a colour'}
+            </span>
           </div>
-        )
-      })}
+          <div
+            className="flex flex-wrap items-center gap-3"
+            role="group"
+            aria-label="Select frock colour"
+          >
+            {colors.map((color) => {
+              const isSelected = color.id === selectedColorId
+              const anyStock = variants.some(
+                (v) => v.colorId === color.id && v.stock > 0
+              )
+              return (
+                <button
+                  key={color.id}
+                  type="button"
+                  onClick={() => onColorChange(color.id)}
+                  aria-label={`${color.name}${anyStock ? '' : ' — out of stock'}`}
+                  aria-pressed={isSelected}
+                  title={color.name}
+                  className={`relative inline-flex size-9 items-center justify-center rounded-full transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream active:scale-95 ${
+                    isSelected
+                      ? 'ring-2 ring-rose-deep ring-offset-2 ring-offset-cream'
+                      : 'ring-1 ring-plum/20'
+                  } ${anyStock ? '' : 'opacity-50'}`}
+                >
+                  <span
+                    className="block size-full rounded-full border border-plum/10"
+                    style={{ backgroundColor: color.hex }}
+                    aria-hidden="true"
+                  />
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {sizes.length > 0 && (
+        <div className="flex flex-col gap-3 border-t border-rose-deep/15 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-title-sm font-bold text-plum">
+              Select Age / Size
+            </span>
+            <button
+              type="button"
+              onClick={onOpenSizeGuide}
+              className="inline-flex items-center gap-1 rounded-full text-sm font-bold text-rose-deep underline underline-offset-2 transition-colors hover:text-plum focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Find her size
+            </button>
+          </div>
+
+          <div
+            className="flex flex-wrap items-center gap-2.5"
+            role="group"
+            aria-label="Select age size"
+          >
+            {sizes.map((size) => {
+              const available = colors.length === 0 || sizeAvailable(size)
+              const isSelected = size.id === selectedSizeId
+              return (
+                <button
+                  key={size.id}
+                  type="button"
+                  disabled={!available}
+                  onClick={() => onSizeChange(size.id)}
+                  aria-pressed={isSelected}
+                  aria-label={`${formatSizeLabel(size.label)}${
+                    available ? '' : ' — sold out'
+                  }`}
+                  className={`min-w-[4.5rem] rounded-full border px-4 py-2 text-sm font-bold tabular-nums transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream ${
+                    isSelected
+                      ? 'border-plum bg-plum text-cream'
+                      : available
+                        ? 'border-rose-deep/30 bg-white text-plum hover:border-rose-deep'
+                        : 'cursor-not-allowed border-plum/10 bg-white/50 text-plum/35 line-through'
+                  }`}
+                >
+                  {formatSizeLabel(size.label)}
+                </button>
+              )
+            })}
+          </div>
+
+          {colors.length > 0 && !selectedColorId && (
+            <p className="text-xs font-semibold text-muted-foreground">
+              Pick a colour to see which sizes are in stock.
+            </p>
+          )}
+        </div>
+      )}
     </div>
   )
 }

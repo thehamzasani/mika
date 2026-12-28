@@ -78,7 +78,20 @@ export async function PATCH(
       )
     }
 
-    const { variants, specs, brandId, comparePrice, stock, ...productData } = parsed.data
+    const {
+      variants,
+      specs,
+      brandId,
+      comparePrice,
+      stock,
+      colors,
+      sizeChart,
+      occasionIds,
+      ...productData
+    } = parsed.data
+    void colors
+    void sizeChart
+    void occasionIds
 
     // Check SKU uniqueness if changed
     if (productData.sku && productData.sku !== existing.sku) {
@@ -138,8 +151,8 @@ export async function PATCH(
             await tx.productVariant.update({
               where: { id: variant.id },
               data: {
-                name: variant.name,
-                value: variant.value,
+                name: variant.name ?? 'Variant',
+                value: variant.value ?? '',
                 priceModifier: variant.priceModifier,
                 stock: variant.stock,
                 sku: variant.sku ?? null,
@@ -155,8 +168,8 @@ export async function PATCH(
           await tx.productVariant.create({
             data: {
               productId: params.id,
-              name: variant.name,
-              value: variant.value,
+              name: variant.name ?? 'Variant',
+              value: variant.value ?? '',
               priceModifier: variant.priceModifier,
               stock: variant.stock,
               sku: variant.sku ?? null,

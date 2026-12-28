@@ -4,8 +4,9 @@ import { z } from 'zod'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import type { ApiResponse } from '@/types'
+import { brand } from '@/config/brand'
 
-const SESSION_COOKIE = 'tb_session_id'
+const SESSION_COOKIE = brand.storageKeys.session
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 

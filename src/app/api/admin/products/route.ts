@@ -3,7 +3,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { productCreateSchema, productQuerySchema } from '@/lib/validations/product'
-import { slugify } from '@/lib/utils'
+import {
+  syncProductColors,
+  syncProductOccasions,
+  syncProductSizeChart,
+  syncProductVariants,
+} from '@/lib/admin-products'
 import type { ApiResponse } from '@/types'
 
 export const dynamic = 'force-dynamic'
@@ -80,6 +85,7 @@ export async function GET(request: NextRequest) {
           updatedAt: true,
           category: { select: { id: true, name: true, slug: true } },
           brand: { select: { id: true, name: true, slug: true } },
+          colors: { select: { id: true, name: true, hex: true }, orderBy: { sortOrder: 'asc' } },
           _count: { select: { variants: true, reviews: true } },
         },
         orderBy,
@@ -129,7 +135,25 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { variants, specs, brandId, comparePrice, ...productData } = parsed.data
+    const {
+      variants,
+      specs,
+      brandId,
+      comparePrice,
+      colors,
+      sizeChart,
+      occasionIds,
+      ...productData
+    } = parsed.data
+
+    // Colour names must be unique within a product
+    const colorNames = colors.map((c) => c.name.toLowerCase())
+    if (new Set(colorNames).size !== colorNames.length) {
+      return NextResponse.json<ApiResponse<never>>(
+        { success: false, error: 'Each colour name must be unique for a product' },
+        { status: 400 }
+      )
+    }
 
     // Check SKU uniqueness
     const existingSku = await db.product.findUnique({ where: { sku: productData.sku } })
@@ -149,33 +173,38 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // If product has variants, stock = sum of variant stocks
-    const totalStock = variants.length > 0
-      ? variants.reduce((sum, v) => sum + v.stock, 0)
-      : productData.stock
+    const shouldSyncVariants = variants.length > 0 || colors.length > 0
 
     const product = await db.$transaction(async (tx) => {
       const created = await tx.product.create({
         data: {
           ...productData,
-          stock: totalStock,
+          stock: shouldSyncVariants ? 0 : productData.stock,
           comparePrice: comparePrice ?? null,
           brandId: brandId ?? null,
           specs: specs ?? undefined,
+          fabric: productData.fabric || null,
+          careInstructions: productData.careInstructions || null,
         },
       })
 
-      if (variants.length > 0) {
-        await tx.productVariant.createMany({
-          data: variants.map(v => ({
-            productId: created.id,
-            name: v.name,
-            value: v.value,
-            priceModifier: v.priceModifier,
-            stock: v.stock,
-            sku: v.sku ?? null,
-            isActive: v.isActive,
-          })),
+      const colorNameToId =
+        colors.length > 0
+          ? await syncProductColors(tx, created.id, colors)
+          : new Map<string, string>()
+
+      let finalStock = productData.stock
+      if (shouldSyncVariants) {
+        finalStock = await syncProductVariants(tx, created.id, variants, colorNameToId)
+      }
+
+      await syncProductOccasions(tx, created.id, occasionIds)
+      await syncProductSizeChart(tx, created.id, sizeChart)
+
+      if (shouldSyncVariants) {
+        await tx.product.update({
+          where: { id: created.id },
+          data: { stock: finalStock },
         })
       }
 
@@ -184,7 +213,10 @@ export async function POST(request: NextRequest) {
         include: {
           category: { select: { id: true, name: true } },
           brand: { select: { id: true, name: true } },
-          variants: true,
+          colors: { orderBy: { sortOrder: 'asc' } },
+          variants: { include: { color: true, size: true } },
+          sizeChart: { include: { size: true } },
+          occasions: { include: { occasion: true } },
         },
       })
     })
@@ -195,6 +227,16 @@ export async function POST(request: NextRequest) {
     )
   } catch (error) {
     console.error('[ADMIN_PRODUCTS_POST]', error)
+    const prismaError = error as { code?: string }
+    if (prismaError?.code === 'P2002') {
+      return NextResponse.json<ApiResponse<never>>(
+        {
+          success: false,
+          error: 'A duplicate colour, variant, or SKU was found. Please check your inputs.',
+        },
+        { status: 400 }
+      )
+    }
     return NextResponse.json<ApiResponse<never>>(
       { success: false, error: 'Internal server error' },
       { status: 500 }

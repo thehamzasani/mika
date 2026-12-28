@@ -23,6 +23,12 @@ interface OrderItem {
   quantity: number
   total: number
   variantId: string | null
+  variant?: {
+    name: string
+    value: string
+    color?: { name: string } | null
+    size?: { label: string } | null
+  } | null
   product: { id: string; name: string; slug: string; images: string[] }
 }
 
@@ -66,7 +72,7 @@ const STATUS_BADGE: Record<string, string> = {
   SHIPPED:    'bg-indigo-50 text-indigo-800 border-indigo-200',
   DELIVERED:  'bg-green-50  text-green-800  border-green-200',
   CANCELLED:  'bg-red-50    text-red-800    border-red-200',
-  REFUNDED:   'bg-gray-50   text-gray-700   border-gray-200',
+  REFUNDED:   'bg-cream   text-plum/85   border-outline-variant',
 }
 
 const PM_LABELS: Record<string, string> = {
@@ -190,7 +196,7 @@ export default function AdminOrderDetailPage() {
   }
 
   if (loading) return <OrderDetailSkeleton />
-  if (!order)  return <div className="p-6 text-xs text-gray-400">Order not found.</div>
+  if (!order)  return <div className="p-6 text-xs text-plum/55">Order not found.</div>
 
   const address  = order.shippingAddress as ShippingAddress
   const statusInfo = ORDER_STATUSES[order.status as keyof typeof ORDER_STATUSES]
@@ -200,16 +206,16 @@ export default function AdminOrderDetailPage() {
 
       {/* Header */}
       <div className="flex items-center gap-3">
-        <Link href="/admin/orders" className="text-gray-400 hover:text-brand transition-colors">
+        <Link href="/admin/orders" className="text-plum/55 hover:text-rose-deep transition-colors">
           <ArrowLeft className="w-4 h-4" />
         </Link>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-base font-bold text-gray-900 font-mono">{order.orderNumber}</h1>
+            <h1 className="text-base font-bold text-plum font-mono">{order.orderNumber}</h1>
             <span className={`text-[9px] font-bold px-1.5 py-0.5 border rounded-sm ${STATUS_BADGE[order.status] ?? ''}`}>
               {statusInfo?.label ?? order.status}
             </span>
-            <span className="text-[9px] font-semibold text-gray-400">
+            <span className="text-[9px] font-semibold text-plum/55">
               {new Date(order.createdAt).toLocaleString('en-PK')}
             </span>
           </div>
@@ -222,58 +228,58 @@ export default function AdminOrderDetailPage() {
         <div className="lg:col-span-2 space-y-4">
 
           {/* Customer info */}
-          <div className="bg-white border border-surface-border rounded p-4">
-            <h2 className="text-sm font-bold text-gray-900 border-b pb-2 mb-3 flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-brand" /> Customer
+          <div className="bg-white border border-outline-variant rounded p-4">
+            <h2 className="text-sm font-bold text-plum border-b pb-2 mb-3 flex items-center gap-1.5">
+              <User className="w-3.5 h-3.5 text-rose-deep" /> Customer
             </h2>
             {order.user ? (
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-sm font-semibold text-gray-900">{order.user.name ?? 'No name'}</p>
-                  <p className="text-xs text-gray-500">{order.user.email}</p>
-                  {order.user.phone && <p className="text-xs text-gray-500">{order.user.phone}</p>}
-                  <p className="text-[10px] text-gray-400 mt-1">
+                  <p className="text-sm font-semibold text-plum">{order.user.name ?? 'No name'}</p>
+                  <p className="text-xs text-plum/65">{order.user.email}</p>
+                  {order.user.phone && <p className="text-xs text-plum/65">{order.user.phone}</p>}
+                  <p className="text-[10px] text-plum/55 mt-1">
                     Customer since {new Date(order.user.createdAt).toLocaleDateString('en-PK')}
                   </p>
                 </div>
                 <Link
                   href={`/admin/customers/${order.user.id}`}
-                  className="flex items-center gap-1 text-[10px] text-brand font-semibold hover:text-brand-dark"
+                  className="flex items-center gap-1 text-[10px] text-rose-deep font-semibold hover:text-plum"
                 >
                   Profile <ExternalLink className="w-3 h-3" />
                 </Link>
               </div>
             ) : (
               <div>
-                <p className="text-sm font-semibold text-gray-900">Guest Order</p>
-                <p className="text-xs text-gray-500">{order.guestEmail}</p>
+                <p className="text-sm font-semibold text-plum">Guest Order</p>
+                <p className="text-xs text-plum/65">{order.guestEmail}</p>
               </div>
             )}
           </div>
 
           {/* Items table */}
-          <div className="bg-white border border-surface-border rounded overflow-hidden">
-            <div className="px-4 py-3 border-b border-surface-border">
-              <h2 className="text-sm font-bold text-gray-900 flex items-center gap-1.5">
-                <Package className="w-3.5 h-3.5 text-brand" /> Items ({order.items.length})
+          <div className="bg-white border border-outline-variant rounded overflow-hidden">
+            <div className="px-4 py-3 border-b border-outline-variant">
+              <h2 className="text-sm font-bold text-plum flex items-center gap-1.5">
+                <Package className="w-3.5 h-3.5 text-rose-deep" /> Items ({order.items.length})
               </h2>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="bg-surface-page border-b border-surface-border">
-                    <th className="text-left text-xs font-bold text-gray-500 uppercase tracking-wide px-3 py-2">Product</th>
-                    <th className="text-center text-xs font-bold text-gray-500 uppercase tracking-wide px-3 py-2">Qty</th>
-                    <th className="text-right text-xs font-bold text-gray-500 uppercase tracking-wide px-3 py-2">Unit Price</th>
-                    <th className="text-right text-xs font-bold text-gray-500 uppercase tracking-wide px-3 py-2">Total</th>
+                  <tr className="bg-cream border-b border-outline-variant">
+                    <th className="text-left text-xs font-bold text-plum/65 uppercase tracking-wide px-3 py-2">Product</th>
+                    <th className="text-center text-xs font-bold text-plum/65 uppercase tracking-wide px-3 py-2">Qty</th>
+                    <th className="text-right text-xs font-bold text-plum/65 uppercase tracking-wide px-3 py-2">Unit Price</th>
+                    <th className="text-right text-xs font-bold text-plum/65 uppercase tracking-wide px-3 py-2">Total</th>
                   </tr>
                 </thead>
                 <tbody>
                   {order.items.map((item) => (
-                    <tr key={item.id} className="border-b border-surface-border last:border-0">
+                    <tr key={item.id} className="border-b border-outline-variant last:border-0">
                       <td className="px-3 py-2.5">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-9 h-9 flex-shrink-0 border border-surface-border rounded bg-surface-hover overflow-hidden">
+                          <div className="w-9 h-9 flex-shrink-0 border border-outline-variant rounded bg-blush-tint/40 overflow-hidden">
                             <Image
                               src={getProductImage(item.product.images)}
                               alt={item.name}
@@ -282,16 +288,23 @@ export default function AdminOrderDetailPage() {
                             />
                           </div>
                           <div className="min-w-0">
-                            <p className="text-xs font-semibold text-gray-900 truncate max-w-[180px]">{item.name}</p>
-                            <p className="text-[10px] text-gray-400">SKU: {item.sku}</p>
+                            <p className="text-xs font-semibold text-plum truncate max-w-[180px]">{item.name}</p>
+                            {item.variant && (
+                              <p className="text-[10px] text-plum/65">
+                                {item.variant.color?.name && item.variant.size?.label
+                                  ? `${item.variant.color.name} · ${item.variant.size.label}`
+                                  : item.variant.value || item.variant.name}
+                              </p>
+                            )}
+                            <p className="text-[10px] text-plum/55">SKU: {item.sku}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-2.5 text-center text-xs text-gray-900">{item.quantity}</td>
-                      <td className="px-3 py-2.5 text-right text-xs text-gray-900">
+                      <td className="px-3 py-2.5 text-center text-xs text-plum">{item.quantity}</td>
+                      <td className="px-3 py-2.5 text-right text-xs text-plum">
                         {formatPrice(Number(item.price), PKR_CURRENCY)}
                       </td>
-                      <td className="px-3 py-2.5 text-right text-xs font-semibold text-gray-900">
+                      <td className="px-3 py-2.5 text-right text-xs font-semibold text-plum">
                         {formatPrice(Number(item.total), PKR_CURRENCY)}
                       </td>
                     </tr>
@@ -300,8 +313,8 @@ export default function AdminOrderDetailPage() {
               </table>
             </div>
             {/* Price breakdown */}
-            <div className="px-4 py-3 border-t border-surface-border bg-surface-page space-y-1.5">
-              <div className="flex justify-between text-xs text-gray-600">
+            <div className="px-4 py-3 border-t border-outline-variant bg-cream space-y-1.5">
+              <div className="flex justify-between text-xs text-plum/75">
                 <span>Subtotal</span>
                 <span>{formatPrice(Number(order.subtotal), PKR_CURRENCY)}</span>
               </div>
@@ -311,7 +324,7 @@ export default function AdminOrderDetailPage() {
                   <span>−{formatPrice(Number(order.discount), PKR_CURRENCY)}</span>
                 </div>
               )}
-              <div className="flex justify-between text-xs text-gray-600">
+              <div className="flex justify-between text-xs text-plum/75">
                 <span>Delivery</span>
                 <span>
                   {Number(order.shippingCost) === 0
@@ -319,20 +332,20 @@ export default function AdminOrderDetailPage() {
                     : formatPrice(Number(order.shippingCost), PKR_CURRENCY)}
                 </span>
               </div>
-              <div className="flex justify-between text-sm font-bold text-gray-900 pt-1 border-t border-surface-border">
+              <div className="flex justify-between text-sm font-bold text-plum pt-1 border-t border-outline-variant">
                 <span>Total</span>
-                <span className="text-brand">{formatPrice(Number(order.total), PKR_CURRENCY)}</span>
+                <span className="text-rose-deep">{formatPrice(Number(order.total), PKR_CURRENCY)}</span>
               </div>
             </div>
           </div>
 
           {/* Shipping address */}
-          <div className="bg-white border border-surface-border rounded p-4">
-            <h2 className="text-sm font-bold text-gray-900 border-b pb-2 mb-3 flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-brand" /> Shipping Address
+          <div className="bg-white border border-outline-variant rounded p-4">
+            <h2 className="text-sm font-bold text-plum border-b pb-2 mb-3 flex items-center gap-1.5">
+              <MapPin className="w-3.5 h-3.5 text-rose-deep" /> Shipping Address
             </h2>
-            <div className="text-xs text-gray-700 space-y-0.5">
-              <p className="font-semibold text-gray-900">{address.fullName}</p>
+            <div className="text-xs text-plum/85 space-y-0.5">
+              <p className="font-semibold text-plum">{address.fullName}</p>
               <p>{address.phone}</p>
               <p>{address.street}</p>
               <p>{address.city}, {address.province}</p>
@@ -342,17 +355,17 @@ export default function AdminOrderDetailPage() {
           </div>
 
           {/* Payment section */}
-          <div className="bg-white border border-surface-border rounded p-4">
-            <h2 className="text-sm font-bold text-gray-900 border-b pb-2 mb-3 flex items-center gap-1.5">
-              <CreditCard className="w-3.5 h-3.5 text-brand" /> Payment
+          <div className="bg-white border border-outline-variant rounded p-4">
+            <h2 className="text-sm font-bold text-plum border-b pb-2 mb-3 flex items-center gap-1.5">
+              <CreditCard className="w-3.5 h-3.5 text-rose-deep" /> Payment
             </h2>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-xs text-gray-600">Method</span>
-                <span className="text-xs font-semibold text-gray-900">{PM_LABELS[order.paymentMethod] ?? order.paymentMethod}</span>
+                <span className="text-xs text-plum/75">Method</span>
+                <span className="text-xs font-semibold text-plum">{PM_LABELS[order.paymentMethod] ?? order.paymentMethod}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-xs text-gray-600">Status</span>
+                <span className="text-xs text-plum/75">Status</span>
                 <span className={`text-[9px] font-bold px-1.5 py-0.5 border rounded-sm ${
                   order.paymentStatus === 'PAID'
                     ? 'bg-green-50 text-green-800 border-green-200'
@@ -367,12 +380,12 @@ export default function AdminOrderDetailPage() {
 
             {/* HBL proof */}
             {order.paymentMethod === 'HBL_TRANSFER' && (
-              <div className="mt-3 pt-3 border-t border-surface-border space-y-2">
+              <div className="mt-3 pt-3 border-t border-outline-variant space-y-2">
                 {order.paymentProofImage ? (
                   <>
                     <button
                       onClick={() => setProofOpen(true)}
-                      className="flex items-center gap-1.5 text-xs text-brand font-semibold hover:text-brand-dark"
+                      className="flex items-center gap-1.5 text-xs text-rose-deep font-semibold hover:text-plum"
                     >
                       <ImageIcon className="w-3.5 h-3.5" /> View Payment Proof
                     </button>
@@ -405,13 +418,13 @@ export default function AdminOrderDetailPage() {
 
             {/* COD section */}
             {order.paymentMethod === 'COD' && (
-              <div className="mt-3 pt-3 border-t border-surface-border">
+              <div className="mt-3 pt-3 border-t border-outline-variant">
                 {order.codConfirmed ? (
                   <div className="flex items-center gap-1.5 text-xs text-green-700">
                     <CheckCircle className="w-3.5 h-3.5" />
                     COD confirmed
                     {order.codConfirmedAt && (
-                      <span className="text-gray-400 ml-1">
+                      <span className="text-plum/55 ml-1">
                         {new Date(order.codConfirmedAt).toLocaleString('en-PK', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })}
                       </span>
                     )}
@@ -419,11 +432,11 @@ export default function AdminOrderDetailPage() {
                 ) : (
                   <div className="space-y-2">
                     <p className="text-xs text-amber-600">⏳ Awaiting COD confirmation call</p>
-                    <p className="text-[10px] text-gray-400">Only confirm after verifying customer phone number.</p>
+                    <p className="text-[10px] text-plum/55">Only confirm after verifying customer phone number.</p>
                     <button
                       onClick={handleCodConfirm}
                       disabled={saving}
-                      className="w-full bg-brand text-white text-xs font-semibold py-1.5 rounded-sm hover:bg-brand-dark transition-colors disabled:opacity-50"
+                      className="w-full bg-rose-deep text-white text-xs font-semibold py-1.5 rounded-sm hover:bg-plum transition-colors disabled:opacity-50"
                     >
                       <Truck className="w-3.5 h-3.5 inline mr-1" />
                       Confirm COD &amp; Dispatch
@@ -435,33 +448,33 @@ export default function AdminOrderDetailPage() {
           </div>
 
           {/* Status timeline */}
-          <div className="bg-white border border-surface-border rounded p-4">
-            <h2 className="text-sm font-bold text-gray-900 border-b pb-2 mb-3 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-brand" /> Status Timeline
+          <div className="bg-white border border-outline-variant rounded p-4">
+            <h2 className="text-sm font-bold text-plum border-b pb-2 mb-3 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-rose-deep" /> Status Timeline
             </h2>
             {order.statusHistory.length === 0 ? (
-              <p className="text-xs text-gray-400">No status history yet.</p>
+              <p className="text-xs text-plum/55">No status history yet.</p>
             ) : (
-              <ol className="relative border-l border-surface-border space-y-4 ml-2">
+              <ol className="relative border-l border-outline-variant space-y-4 ml-2">
                 {order.statusHistory.map((entry, i) => {
                   const info = ORDER_STATUSES[entry.status as keyof typeof ORDER_STATUSES]
                   return (
                     <li key={entry.id} className="ml-4 relative">
                       <div className={`absolute -left-6 w-3 h-3 rounded-full border-2 border-white ${
-                        i === order.statusHistory.length - 1 ? 'bg-brand' : 'bg-gray-300'
+                        i === order.statusHistory.length - 1 ? 'bg-rose-deep' : 'bg-gray-300'
                       }`} />
                       <div className="flex items-start gap-2 flex-wrap">
                         <span className={`text-[9px] font-bold px-1.5 py-0.5 border rounded-sm ${STATUS_BADGE[entry.status] ?? ''}`}>
                           {info?.label ?? entry.status}
                         </span>
-                        <span className="text-[10px] text-gray-400">
+                        <span className="text-[10px] text-plum/55">
                           {new Date(entry.createdAt).toLocaleString('en-PK', {
                             month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'
                           })}
                         </span>
                       </div>
                       {entry.note && (
-                        <p className="text-xs text-gray-600 mt-0.5">{entry.note}</p>
+                        <p className="text-xs text-plum/75 mt-0.5">{entry.note}</p>
                       )}
                     </li>
                   )
@@ -475,15 +488,15 @@ export default function AdminOrderDetailPage() {
         <div className="space-y-4">
 
           {/* Update order form */}
-          <div className="bg-white border border-surface-border rounded p-4 space-y-3">
-            <h2 className="text-sm font-bold text-gray-900 border-b pb-2">Update Order</h2>
+          <div className="bg-white border border-outline-variant rounded p-4 space-y-3">
+            <h2 className="text-sm font-bold text-plum border-b pb-2">Update Order</h2>
 
             <div>
-              <label className="text-xs font-semibold text-gray-700 mb-1 block">Order Status</label>
+              <label className="text-xs font-semibold text-plum/85 mb-1 block">Order Status</label>
               <select
                 value={newStatus}
                 onChange={(e) => setNewStatus(e.target.value)}
-                className="border border-surface-border rounded-sm px-2 py-1.5 text-xs w-full focus:outline-none focus:border-brand"
+                className="border border-outline-variant rounded-sm px-2 py-1.5 text-xs w-full focus:outline-none focus:border-rose-deep"
               >
                 {ALL_STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -494,11 +507,11 @@ export default function AdminOrderDetailPage() {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-gray-700 mb-1 block">Payment Status</label>
+              <label className="text-xs font-semibold text-plum/85 mb-1 block">Payment Status</label>
               <select
                 value={newPayStatus}
                 onChange={(e) => setNewPayStatus(e.target.value)}
-                className="border border-surface-border rounded-sm px-2 py-1.5 text-xs w-full focus:outline-none focus:border-brand"
+                className="border border-outline-variant rounded-sm px-2 py-1.5 text-xs w-full focus:outline-none focus:border-rose-deep"
               >
                 {['PENDING', 'PAID', 'FAILED', 'REFUNDED'].map((s) => (
                   <option key={s} value={s}>{s}</option>
@@ -507,31 +520,31 @@ export default function AdminOrderDetailPage() {
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-gray-700 mb-1 block">Tracking Number</label>
+              <label className="text-xs font-semibold text-plum/85 mb-1 block">Tracking Number</label>
               <input
                 type="text"
                 value={trackingNumber}
                 onChange={(e) => setTrackingNumber(e.target.value)}
                 placeholder="e.g. TCS-1234567890"
-                className="border border-surface-border rounded-sm px-2 py-1.5 text-xs w-full focus:outline-none focus:border-brand"
+                className="border border-outline-variant rounded-sm px-2 py-1.5 text-xs w-full focus:outline-none focus:border-rose-deep"
               />
             </div>
 
             <div>
-              <label className="text-xs font-semibold text-gray-700 mb-1 block">Admin Note</label>
+              <label className="text-xs font-semibold text-plum/85 mb-1 block">Admin Note</label>
               <textarea
                 value={adminNote}
                 onChange={(e) => setAdminNote(e.target.value)}
                 placeholder="Note added to timeline..."
                 rows={2}
-                className="border border-surface-border rounded-sm px-2 py-1.5 text-xs w-full focus:outline-none focus:border-brand resize-none"
+                className="border border-outline-variant rounded-sm px-2 py-1.5 text-xs w-full focus:outline-none focus:border-rose-deep resize-none"
               />
             </div>
 
             <button
               onClick={handleSave}
               disabled={saving}
-              className="w-full bg-brand text-white text-xs font-semibold py-2 rounded-sm hover:bg-brand-dark transition-colors disabled:opacity-50"
+              className="w-full bg-rose-deep text-white text-xs font-semibold py-2 rounded-sm hover:bg-plum transition-colors disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Save Changes'}
             </button>
@@ -556,11 +569,11 @@ export default function AdminOrderDetailPage() {
           <div className="relative bg-white rounded p-2 max-w-lg w-full" onClick={(e) => e.stopPropagation()}>
             <button
               onClick={() => setProofOpen(false)}
-              className="absolute top-2 right-2 text-gray-400 hover:text-gray-700 text-xs"
+              className="absolute top-2 right-2 text-plum/55 hover:text-plum/85 text-xs"
             >
               ✕
             </button>
-            <p className="text-xs font-semibold text-gray-700 mb-2">Payment Proof</p>
+            <p className="text-xs font-semibold text-plum/85 mb-2">Payment Proof</p>
             <Image
               src={order.paymentProofImage}
               alt="Payment proof"
@@ -582,17 +595,17 @@ function OrderDetailSkeleton() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-white border border-surface-border rounded p-4">
+            <div key={i} className="bg-white border border-outline-variant rounded p-4">
               <div className="h-4 w-32 bg-gray-200 rounded animate-pulse mb-3" />
               <div className="space-y-2">
                 {Array.from({ length: 3 }).map((_, j) => (
-                  <div key={j} className="h-3 w-full bg-gray-100 rounded animate-pulse" />
+                  <div key={j} className="h-3 w-full bg-blush-tint/50 rounded animate-pulse" />
                 ))}
               </div>
             </div>
           ))}
         </div>
-        <div className="bg-white border border-surface-border rounded p-4 h-48 animate-pulse" />
+        <div className="bg-white border border-outline-variant rounded p-4 h-48 animate-pulse" />
       </div>
     </div>
   )

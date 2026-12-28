@@ -1,6 +1,7 @@
 // src/lib/resend.ts
 import { Resend } from 'resend'
 import type { ReactElement } from 'react'
+import { brand } from '@/config/brand'
 
 const globalForResend = globalThis as unknown as {
   resend: Resend | undefined
@@ -37,11 +38,11 @@ export async function sendEmail({
 }: SendEmailOptions): Promise<SendEmailResult> {
   try {
     const { data, error } = await resend.emails.send({
-      from: from ?? process.env.EMAIL_FROM ?? 'noreply@techbazaar.pk',
+      from: from ?? process.env.EMAIL_FROM ?? `noreply@${brand.name.toLowerCase()}.pk`,
       to: Array.isArray(to) ? to : [to],
       subject,
       react,
-      replyTo: replyTo ?? process.env.NEXT_PUBLIC_STORE_EMAIL,
+      replyTo: replyTo ?? brand.contact.email,
     })
 
     if (error) {

@@ -1,173 +1,140 @@
 // src/app/(shop)/search/page.tsx
 import Link from 'next/link'
-import { Search } from 'lucide-react'
-import { ProductGrid } from '@/components/product/ProductGrid'
-import type { ProductCardData } from '@/types'
+import { Search, Flower2 } from 'lucide-react'
 import type { Metadata } from 'next'
+import { brand } from '@/config/brand'
+import { queryProducts } from '@/lib/catalog'
+import { ProductGrid } from '@/components/product/ProductGrid'
+import { SearchBar } from '@/components/shared/SearchBar'
 
 interface SearchPageProps {
-  searchParams: { q?: string }
+  searchParams: Record<string, string | string[] | undefined>
+}
+
+function getQuery(value: string | string[] | undefined): string {
+  const raw = Array.isArray(value) ? value[0] : value
+  return raw?.trim() ?? ''
 }
 
 export async function generateMetadata({
   searchParams,
 }: SearchPageProps): Promise<Metadata> {
-  const q = searchParams.q ?? ''
+  const q = getQuery(searchParams.q)
   return {
-    title: q ? `Search: "${q}"` : 'Search Products',
+    title: q ? `Search: "${q}"` : 'Search Frocks',
     description: q
-      ? `Search results for "${q}" on TechBazaar PK`
-      : 'Search our full range of computer products in Pakistan.',
+      ? `Search results for "${q}" on ${brand.name}`
+      : `Search ${brand.name} for children's frocks and dresses.`,
     robots: { index: false },
   }
 }
 
-async function searchProducts(q: string): Promise<ProductCardData[]> {
-  if (!q || q.trim().length < 2) return []
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
-  try {
-    const res = await fetch(
-      `${baseUrl}/api/search?q=${encodeURIComponent(q)}`,
-      { cache: 'no-store' }
-    )
-    if (!res.ok) return []
-    const data = await res.json()
-    if (!data.success) return []
-    return data.data.map(
-      (item: {
-        id: string
-        name: string
-        slug: string
-        price: number
-        image: string
-        category: { name: string; slug: string }
-      }): ProductCardData => ({
-        id: item.id,
-        name: item.name,
-        slug: item.slug,
-        price: item.price,
-        comparePrice: null,
-        images: [item.image],
-        stock: 1,
-        sold: 0,
-        isFeatured: false,
-        createdAt: new Date(),
-        brand: null,
-        category: item.category,
-        reviewCount: 0,
-        avgRating: 0,
-      })
-    )
-  } catch {
-    return []
-  }
-}
-
-async function getFeaturedProducts(): Promise<ProductCardData[]> {
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
-  try {
-    const res = await fetch(
-      `${baseUrl}/api/products?sort=featured&limit=8`,
-      { next: { revalidate: 300 } }
-    )
-    if (!res.ok) return []
-    const data = await res.json()
-    return data.success ? data.data.products : []
-  } catch {
-    return []
-  }
-}
-
 export default async function SearchPage({ searchParams }: SearchPageProps) {
-  const q = searchParams.q?.trim() ?? ''
+  const q = getQuery(searchParams.q)
 
-  // Fix: fetch results first, then conditionally fetch suggestions
-  const results = await searchProducts(q)
-  const suggestions = results.length === 0 && q ? await getFeaturedProducts() : []
+  const results =
+    q.length >= 2
+      ? await queryProducts({ q, limit: 24, sort: 'featured' })
+      : null
+
+  const suggestions =
+    !results || results.products.length === 0
+      ? (await queryProducts({ limit: 8, sort: 'featured' })).products
+      : []
 
   return (
-    <main className="bg-surface-page min-h-screen pb-16 md:pb-0">
-      <div className="max-w-screen-xl mx-auto px-3 md:px-6 lg:px-8 py-4">
-        {/* Search header */}
-        <div className="mb-4">
-          {q ? (
-            <>
-              <div className="flex items-center gap-2">
-                <Search className="w-4 h-4 text-brand" />
-                <h1 className="text-lg font-bold text-gray-900">
-                  {results.length > 0
-                    ? `${results.length} results for`
-                    : 'No results for'}{' '}
-                  <span className="text-brand">&quot;{q}&quot;</span>
-                </h1>
-              </div>
-              {results.length > 0 && (
-                <p className="text-xs text-gray-400 mt-0.5 ml-6">
-                  Showing {results.length} product{results.length !== 1 ? 's' : ''}
-                </p>
-              )}
-            </>
-          ) : (
-            <h1 className="text-lg font-bold text-gray-900">Search Products</h1>
-          )}
+    <>
+      <section className="bg-blush-tint">
+        <div className="mx-auto flex max-w-container flex-col gap-4 px-5 py-8 sm:px-6 md:py-10 lg:px-8">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-rose-deep">
+            <Search className="size-4" aria-hidden="true" />
+            Search
+          </div>
+          <h1 className="font-display text-display-lg-mobile font-semibold text-plum sm:text-[40px] sm:leading-tight">
+            {q ? (
+              <>
+                {results && results.products.length > 0
+                  ? `${results.meta.total} ${
+                      results.meta.total === 1 ? 'result' : 'results'
+                    } for `
+                  : 'No results for '}
+                <span className="text-rose-deep">&ldquo;{q}&rdquo;</span>
+              </>
+            ) : (
+              'Find her next favourite frock'
+            )}
+          </h1>
+          <div className="max-w-xl">
+            <SearchBar
+              placeholder="Search tulle, linen, festive frocks..."
+              className="w-full"
+            />
+          </div>
         </div>
+      </section>
 
-        {/* Results */}
-        {q && results.length > 0 && (
-          <ProductGrid products={results} />
-        )}
-
-        {/* No results state */}
-        {q && results.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-12 text-center mb-8">
-            <div className="w-14 h-14 bg-brand-muted rounded-full flex items-center justify-center mb-3">
-              <Search className="w-7 h-7 text-brand" />
-            </div>
-            <p className="text-sm font-semibold text-gray-700 mb-1">
-              No products found for &quot;{q}&quot;
+      <section className="mx-auto max-w-container px-5 py-8 sm:px-6 sm:py-10 lg:px-8">
+        {results && results.products.length > 0 && (
+          <>
+            <p className="mb-5 text-sm text-muted-foreground">
+              Showing {results.products.length} of {results.meta.total}{' '}
+              {results.meta.total === 1 ? 'frock' : 'frocks'} matching &ldquo;
+              {q}&rdquo;
             </p>
-            <p className="text-xs text-gray-400 mb-4 max-w-xs">
-              Try different keywords or browse our categories below.
-            </p>
-            <div className="flex gap-2">
-              <Link
-                href="/products"
-                className="text-xs font-semibold text-brand border border-brand px-3 py-1.5 rounded-sm hover:bg-brand-muted transition-colors"
-              >
-                Browse All Products
-              </Link>
-            </div>
-          </div>
+            <ProductGrid products={results.products} />
+          </>
         )}
 
-        {/* Suggestions when no results */}
-        {q && results.length === 0 && suggestions.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-bold text-gray-900 pl-2.5 border-l-[3px] border-brand">
-                Featured Products
-              </h2>
-            </div>
-            <ProductGrid products={suggestions} />
-          </div>
-        )}
-
-        {/* No query state */}
-        {!q && (
-          <div className="text-center py-16">
-            <Search className="w-12 h-12 text-gray-200 mx-auto mb-3" />
-            <p className="text-sm text-gray-500 mb-4">
-              Enter a search term to find products
+        {q && results && results.products.length === 0 && (
+          <div className="mb-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-outline-variant bg-white px-5 py-12 text-center">
+            <span className="inline-flex size-14 items-center justify-center rounded-full bg-blush-tint text-plum">
+              <Flower2 className="size-7" aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 font-heading text-headline-md font-semibold text-plum">
+              No frocks found for &ldquo;{q}&rdquo;
+            </h2>
+            <p className="mt-1.5 max-w-xs text-body-md text-muted-foreground">
+              Try a different word like &ldquo;organza&rdquo;, &ldquo;linen&rdquo;
+              or browse the full collection.
             </p>
             <Link
               href="/products"
-              className="text-xs font-semibold text-brand hover:text-brand-dark underline underline-offset-2"
+              className="mt-5 inline-flex items-center justify-center rounded-full bg-blush px-5 py-2.5 text-label-lg text-plum transition-colors duration-150 hover:bg-rose-deep hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              Browse all products →
+              Browse all frocks
             </Link>
           </div>
         )}
-      </div>
-    </main>
+
+        {!q && (
+          <div className="mb-10 rounded-2xl border border-dashed border-outline-variant bg-white px-5 py-10 text-center">
+            <p className="text-body-md text-muted-foreground">
+              Type at least two letters to search the collection.
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {['Organza', 'Linen', 'Velvet', 'Smocked'].map((term) => (
+                <Link
+                  key={term}
+                  href={`/search?q=${encodeURIComponent(term)}`}
+                  className="rounded-full border border-outline-variant bg-cream px-3.5 py-1.5 text-xs font-bold text-plum transition-colors hover:bg-blush-tint"
+                >
+                  {term}
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {(!results || results.products.length === 0) &&
+          suggestions.length > 0 && (
+            <div>
+              <h2 className="mb-5 font-heading text-headline-md font-semibold text-plum">
+                {q ? 'You might like these' : 'Featured frocks'}
+              </h2>
+              <ProductGrid products={suggestions} />
+            </div>
+          )}
+      </section>
+    </>
   )
 }

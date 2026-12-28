@@ -1,49 +1,27 @@
 // src/app/(shop)/layout.tsx
+import { AnnouncementBar } from '@/components/layout/AnnouncementBar'
 import { Navbar } from '@/components/layout/Navbar'
 import { Footer } from '@/components/layout/Footer'
 import { WhatsAppButton } from '@/components/shared/WhatsAppButton'
 import { BottomNav } from '@/components/layout/BottomNav'
-import { db } from '@/lib/db'
-import type { Category } from '@prisma/client'
-import { CartDrawer } from '@/components/cart/CartDrawer'
 
-type CategoryWithChildren = Category & { children: Category[] }
+// Storefront chrome (announcement bar, footer delivery threshold) and catalog
+// data are admin-managed in the database, so render on request.
+export const dynamic = 'force-dynamic'
 
-async function getCategories(): Promise<CategoryWithChildren[]> {
-  try {
-    const categories = await db.category.findMany({
-      where: { parentId: null, isActive: true },
-      include: {
-        children: {
-          where: { isActive: true },
-          orderBy: { name: 'asc' },
-        },
-      },
-      orderBy: { name: 'asc' },
-    })
-    return categories
-  } catch {
-    return []
-  }
-}
-
-export default async function ShopLayout({
+export default function ShopLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
-  const categories = await getCategories()
-
   return (
     <>
-      <Navbar categories={categories} />
-      <main className="bg-surface-page min-h-screen pb-16 md:pb-0">
-        {children}
-      </main>
+      <AnnouncementBar />
+      <Navbar />
+      <main className="min-h-screen bg-cream pb-16 md:pb-0">{children}</main>
       <Footer />
       <WhatsAppButton />
       <BottomNav />
-      <CartDrawer />
     </>
   )
 }

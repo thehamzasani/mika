@@ -1,7 +1,6 @@
 // src/app/(shop)/wishlist/page.tsx
 'use client'
 
-import { useEffect } from 'react'
 import Link from 'next/link'
 import { Heart, ShoppingCart } from 'lucide-react'
 import { toast } from 'sonner'

@@ -1,109 +1,210 @@
 // src/components/product/ProductImageGallery.tsx
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Image from 'next/image'
+import { Heart } from 'lucide-react'
 import { getProductImage } from '@/lib/utils'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useWishlist } from '@/hooks/useWishlist'
 
 interface ProductImageGalleryProps {
   images: string[]
   productName: string
+  productId: string
 }
 
+/**
+ * Product gallery — swipeable snap carousel with dots on mobile and a
+ * thumbnail rail + large image on desktop (per Mika design).
+ */
 export function ProductImageGallery({
   images,
   productName,
+  productId,
 }: ProductImageGalleryProps) {
-    console.log('images received:', JSON.stringify(images))
-  const [activeIndex, setActiveIndex] = useState(0)
-
   const displayImages =
-    images && images.length > 0 ? images : ['/images/placeholder.svg']
-  const activeImage = displayImages[activeIndex] ?? getProductImage(images)
+    images && images.length > 0 ? images : [getProductImage(images)]
+  const [activeIndex, setActiveIndex] = useState(0)
+  const trackRef = useRef<HTMLDivElement>(null)
 
-  function prev() {
-    setActiveIndex((i) => (i === 0 ? displayImages.length - 1 : i - 1))
+  const { isWishlisted, toggle: toggleWishlist } = useWishlist()
+  const wishlisted = isWishlisted(productId)
+
+  function goToSlide(index: number) {
+    setActiveIndex(index)
+    const track = trackRef.current
+    if (!track) return
+    const child = track.children[index] as HTMLElement | undefined
+    if (child) {
+      track.scrollTo({ left: child.offsetLeft - track.offsetLeft, behavior: 'smooth' })
+    }
   }
 
-  function next() {
-    setActiveIndex((i) => (i === displayImages.length - 1 ? 0 : i + 1))
+  function handleScroll() {
+    const track = trackRef.current
+    if (!track) return
+    const width = track.clientWidth || 1
+    const index = Math.round(track.scrollLeft / width)
+    if (index !== activeIndex && index >= 0 && index < displayImages.length) {
+      setActiveIndex(index)
+    }
+  }
+
+  function handleWishlist() {
+    toggleWishlist(productId)
   }
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Main image */}
-      <div className="relative bg-white border border-surface-border rounded overflow-hidden aspect-square md:aspect-[4/3] lg:aspect-square flex items-center justify-center p-4 md:p-6">
-        <Image
-          src={activeImage}
-          alt={`${productName} — image ${activeIndex + 1}`}
-          width={600}
-          height={600}
-          className="object-contain w-full h-full max-h-[360px] md:max-h-[460px]"
-          priority
-          sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 580px"
-        />
-
-        {/* Arrow controls — shown only when > 1 image */}
-        {displayImages.length > 1 && (
-          <>
-            <button
-              onClick={prev}
-              className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white border border-surface-border rounded-full flex items-center justify-center shadow-sm hover:border-brand hover:text-brand transition-colors"
-              aria-label="Previous image"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              onClick={next}
-              className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-white border border-surface-border rounded-full flex items-center justify-center shadow-sm hover:border-brand hover:text-brand transition-colors"
-              aria-label="Next image"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-
-            {/* Dot indicators */}
-            <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1">
-              {displayImages.map((_, i) => (
-                <button
-                  key={i}
-                  onClick={() => setActiveIndex(i)}
-                  className={`w-1.5 h-1.5 rounded-full transition-colors ${
-                    i === activeIndex ? 'bg-brand' : 'bg-gray-300'
-                  }`}
-                  aria-label={`Image ${i + 1}`}
-                />
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Thumbnails — horizontal scroll */}
-      {displayImages.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto scrollbar-hide pb-1">
-          {displayImages.map((img, i) => (
-            <button
-              key={i}
-              onClick={() => setActiveIndex(i)}
-              className={`flex-shrink-0 w-14 h-14 md:w-16 md:h-16 border-2 rounded overflow-hidden bg-white flex items-center justify-center transition-colors ${
-                i === activeIndex
-                  ? 'border-brand'
-                  : 'border-surface-border hover:border-gray-300'
-              }`}
-              aria-label={`View image ${i + 1}`}
+      {/* ── Mobile: swipeable snap carousel ─────────────────────────────── */}
+      <div className="relative md:hidden">
+        <div
+          ref={trackRef}
+          onScroll={handleScroll}
+          className="no-scrollbar -mx-5 flex snap-x snap-mandatory overflow-x-auto px-5"
+          aria-label={`${productName} images`}
+        >
+          {displayImages.map((image, index) => (
+            <div
+              key={`${image}-${index}`}
+              className="relative aspect-[3/4] w-full shrink-0 snap-center overflow-hidden rounded-2xl bg-blush-tint"
             >
               <Image
-                src={img}
-                alt={`${productName} thumbnail ${i + 1}`}
-                width={64}
-                height={64}
-                className="object-contain w-full h-full p-1"
+                src={image}
+                alt={`${productName} — view ${index + 1}`}
+                fill
+                priority={index === 0}
+                sizes="(max-width: 768px) 90vw, 480px"
+                className="object-cover"
               />
-            </button>
+            </div>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleWishlist}
+          aria-label={
+            wishlisted
+              ? `Remove ${productName} from wishlist`
+              : `Save ${productName} to wishlist`
+          }
+          aria-pressed={wishlisted}
+          className={`absolute right-3 top-3 inline-flex size-10 items-center justify-center rounded-full bg-white/95 text-plum shadow-sm transition-colors duration-150 hover:bg-blush-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            wishlisted ? 'text-rose-deep' : ''
+          }`}
+        >
+          <Heart
+            className={`size-5 ${wishlisted ? 'fill-rose-deep' : ''}`}
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+
+      {displayImages.length > 1 && (
+        <div
+          className="flex items-center justify-center gap-2 md:hidden"
+          aria-label="Gallery slides"
+        >
+          {displayImages.map((_, index) => (
+            <button
+              key={index}
+              type="button"
+              onClick={() => goToSlide(index)}
+              aria-label={`View image ${index + 1}`}
+              aria-current={index === activeIndex ? 'true' : undefined}
+              className={`h-2 rounded-full transition-all duration-150 ${
+                index === activeIndex
+                  ? 'w-5 bg-plum'
+                  : 'w-2 bg-outline-variant hover:bg-outline'
+              }`}
+            />
           ))}
         </div>
       )}
+
+      {/* ── Desktop: thumbnail rail + main image ────────────────────────── */}
+      <div className="hidden md:grid md:grid-cols-[88px_1fr] md:items-start md:gap-4 lg:grid-cols-[96px_1fr] lg:gap-5">
+        {displayImages.length > 1 && (
+          <div
+            className="flex flex-col gap-3"
+            role="group"
+            aria-label="Product gallery thumbnails"
+          >
+            {displayImages.map((image, index) => {
+              const isActive = index === activeIndex
+              return (
+                <button
+                  key={`thumb-${image}-${index}`}
+                  type="button"
+                  onClick={() => setActiveIndex(index)}
+                  aria-label={`View image ${index + 1}`}
+                  aria-pressed={isActive}
+                  className="group rounded-2xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+                >
+                  <span
+                    className={`relative block aspect-[3/4] w-full overflow-hidden rounded-2xl bg-blush-tint transition-transform duration-250 group-hover:scale-[1.02] ${
+                      isActive
+                        ? 'ring-2 ring-rose-deep'
+                        : 'ring-1 ring-rose-deep/20'
+                    }`}
+                  >
+                    <Image
+                      src={image}
+                      alt=""
+                      fill
+                      sizes="96px"
+                      className="object-cover"
+                    />
+                  </span>
+                  <span
+                    className={`mt-1.5 block text-center text-xs font-bold ${
+                      isActive ? 'text-plum' : 'text-plum/70'
+                    }`}
+                  >
+                    {index === 0 ? 'Front' : `View ${index + 1}`}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        <div
+          className={`relative w-full overflow-hidden rounded-2xl bg-blush-tint ${
+            displayImages.length > 1
+              ? 'aspect-[3/4]'
+              : 'aspect-[3/4] md:col-span-2'
+          }`}
+        >
+          <Image
+            src={displayImages[activeIndex] ?? displayImages[0]}
+            alt={`${productName} — view ${activeIndex + 1}`}
+            fill
+            priority
+            sizes="(min-width: 1024px) 560px, (min-width: 768px) 50vw, 100vw"
+            className="object-cover"
+          />
+          <button
+            type="button"
+            onClick={handleWishlist}
+            aria-label={
+              wishlisted
+                ? `Remove ${productName} from wishlist`
+                : `Save ${productName} to wishlist`
+            }
+            aria-pressed={wishlisted}
+            className={`absolute right-4 top-4 inline-flex size-11 items-center justify-center rounded-full bg-cream/95 text-plum shadow-sm transition-colors duration-150 hover:bg-blush focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              wishlisted ? 'text-rose-deep' : ''
+            }`}
+          >
+            <Heart
+              className={`size-5 ${wishlisted ? 'fill-rose-deep' : ''}`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

@@ -2,7 +2,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
-import { productUpdateSchema } from '@/lib/validations/product'
+import { productUpdateSchemaWithCompare } from '@/lib/validations/product'
+import {
+  syncProductColors,
+  syncProductOccasions,
+  syncProductSizeChart,
+  syncProductVariants,
+} from '@/lib/admin-products'
 import { revalidatePath } from 'next/cache'
 import type { ApiResponse } from '@/types'
 
@@ -26,7 +32,19 @@ export async function GET(
       include: {
         category: { select: { id: true, name: true, slug: true } },
         brand: { select: { id: true, name: true, slug: true } },
-        variants: { orderBy: [{ name: 'asc' }, { value: 'asc' }] },
+        colors: { orderBy: { sortOrder: 'asc' } },
+        variants: {
+          include: {
+            color: { select: { id: true, name: true, hex: true } },
+            size: { select: { id: true, label: true } },
+          },
+          orderBy: [{ name: 'asc' }, { value: 'asc' }],
+        },
+        sizeChart: {
+          include: { size: { select: { id: true, label: true } } },
+          orderBy: { sizeId: 'asc' },
+        },
+        occasions: { include: { occasion: true } },
         _count: { select: { reviews: true, orderItems: true } },
       },
     })
@@ -70,7 +88,7 @@ export async function PATCH(
     }
 
     const body: unknown = await request.json()
-    const parsed = productUpdateSchema.safeParse(body)
+    const parsed = productUpdateSchemaWithCompare.safeParse(body)
     if (!parsed.success) {
       return NextResponse.json<ApiResponse<never>>(
         { success: false, error: parsed.error.errors[0]?.message ?? 'Validation failed' },
@@ -78,7 +96,27 @@ export async function PATCH(
       )
     }
 
-    const { variants, specs, brandId, comparePrice, stock, ...productData } = parsed.data
+    const {
+      variants,
+      specs,
+      brandId,
+      comparePrice,
+      stock,
+      colors,
+      sizeChart,
+      occasionIds,
+      ...productData
+    } = parsed.data
+
+    if (colors) {
+      const colorNames = colors.map((c) => c.name.toLowerCase())
+      if (new Set(colorNames).size !== colorNames.length) {
+        return NextResponse.json<ApiResponse<never>>(
+          { success: false, error: 'Each colour name must be unique for a product' },
+          { status: 400 }
+        )
+      }
+    }
 
     // Check SKU uniqueness if changed
     if (productData.sku && productData.sku !== existing.sku) {
@@ -107,101 +145,87 @@ export async function PATCH(
     }
 
     const product = await db.$transaction(async (tx) => {
-      // ── Determine final stock value ─────────────────────────────────────────
-      // Rule:
-      //   - If variants array has items → sync variants, then recalculate stock
-      //     as SUM of active variant stocks (ignore the stock field)
-      //   - If variants array is empty or undefined → no variant sync at all,
-      //     use the stock value the user typed in the form directly
-      //   - If stock is also undefined → keep existing stock unchanged
+      // Colours first so variants can reference the fresh colour ids
+      const previousColorCount = Array.isArray(colors)
+        ? await tx.productColor.count({ where: { productId: params.id } })
+        : 0
 
-      let finalStock: number | undefined
-
-      const hasVariants = Array.isArray(variants) && variants.length > 0
-
-      if (hasVariants) {
-        // ── VARIANT SYNC ────────────────────────────────────────────────────
-        const existingVariants = await tx.productVariant.findMany({
-          where: { productId: params.id },
-          select: { id: true },
-        })
-        const existingIdSet = new Set(existingVariants.map(v => v.id))
-        const incomingIds   = new Set(
-          variants.filter(v => v.id).map(v => v.id as string)
-        )
-
-        // 1. Delete variants that were removed
-        const toDeleteIds = Array.from(existingIdSet).filter(id => !incomingIds.has(id))
-        if (toDeleteIds.length > 0) {
-          await tx.productVariant.deleteMany({
-            where: { id: { in: toDeleteIds } },
-          })
-        }
-
-        // 2. Update existing variants
-        for (const variant of variants) {
-          if (variant.id && existingIdSet.has(variant.id)) {
-            await tx.productVariant.update({
-              where: { id: variant.id },
-              data: {
-                name:          variant.name,
-                value:         variant.value,
-                priceModifier: variant.priceModifier,
-                stock:         variant.stock,
-                sku:           variant.sku ?? null,
-                isActive:      variant.isActive,
-              },
-            })
-          }
-        }
-
-        // 3. Create new variants (no id or id not in existing set)
-        const toCreate = variants.filter(v => !v.id || !existingIdSet.has(v.id))
-        for (const variant of toCreate) {
-          await tx.productVariant.create({
-            data: {
-              productId:     params.id,
-              name:          variant.name,
-              value:         variant.value,
-              priceModifier: variant.priceModifier,
-              stock:         variant.stock,
-              sku:           variant.sku ?? null,
-              isActive:      variant.isActive,
-            },
-          })
-        }
-
-        // 4. Recalculate stock AFTER all variant operations are complete
-        const aggregate = await tx.productVariant.aggregate({
-          where: { productId: params.id, isActive: true },
-          _sum:  { stock: true },
-        })
-        finalStock = aggregate._sum.stock ?? 0
-
-      } else {
-        // No variants — use the stock value the user typed, or keep existing
-        if (stock !== undefined) {
-          finalStock = stock
-        }
-        // If stock is also undefined, finalStock stays undefined → not updated
+      let colorMap: Map<string, string> | null = null
+      if (Array.isArray(colors)) {
+        colorMap = await syncProductColors(tx, params.id, colors)
       }
 
-      // ── PRODUCT UPDATE ────────────────────────────────────────────────────
+      const replaceVariants =
+        Array.isArray(variants) &&
+        (variants.length > 0 ||
+          (Array.isArray(colors) &&
+            (colors.length > 0 || previousColorCount > 0)))
+
+      let finalStock: number | undefined
+      if (replaceVariants) {
+        if (!colorMap) {
+          const existingColors = await tx.productColor.findMany({
+            where: { productId: params.id },
+            select: { id: true, name: true },
+          })
+          colorMap = new Map(existingColors.map((c) => [c.name, c.id]))
+        }
+        finalStock = await syncProductVariants(
+          tx,
+          params.id,
+          variants ?? [],
+          colorMap
+        )
+        // Clearing colours/sizes returns the product to manual stock control
+        if (
+          stock !== undefined &&
+          (variants?.length ?? 0) === 0 &&
+          (colors?.length ?? 0) === 0
+        ) {
+          finalStock = stock
+        }
+      } else if (stock !== undefined) {
+        // Legacy products without colours/sizes keep the manually entered stock
+        finalStock = stock
+      }
+
+      if (occasionIds !== undefined) {
+        await syncProductOccasions(tx, params.id, occasionIds)
+      }
+
+      if (sizeChart !== undefined) {
+        await syncProductSizeChart(tx, params.id, sizeChart)
+      }
+
       return tx.product.update({
         where: { id: params.id },
         data: {
           ...productData,
+          ...(productData.fabric !== undefined
+            ? { fabric: productData.fabric || null }
+            : {}),
+          ...(productData.careInstructions !== undefined
+            ? { careInstructions: productData.careInstructions || null }
+            : {}),
           // Only write stock if we have a definitive value
           ...(finalStock !== undefined ? { stock: finalStock } : {}),
           // Only update these optional fields if they were explicitly sent
           ...(comparePrice !== undefined ? { comparePrice: comparePrice ?? null } : {}),
-          ...(brandId      !== undefined ? { brandId:      brandId      ?? null } : {}),
-          ...(specs        !== undefined ? { specs:        specs        ?? undefined } : {}),
+          ...(brandId !== undefined ? { brandId: brandId ?? null } : {}),
+          ...(specs !== undefined ? { specs: specs ?? undefined } : {}),
         },
         include: {
           category: { select: { id: true, name: true, slug: true } },
-          brand:    { select: { id: true, name: true, slug: true } },
-          variants: { orderBy: [{ name: 'asc' }, { value: 'asc' }] },
+          brand: { select: { id: true, name: true, slug: true } },
+          colors: { orderBy: { sortOrder: 'asc' } },
+          variants: {
+            include: {
+              color: { select: { id: true, name: true, hex: true } },
+              size: { select: { id: true, label: true } },
+            },
+          },
+          sizeChart: { include: { size: true } },
+          occasions: { include: { occasion: true } },
         },
       })
     })
@@ -210,10 +234,21 @@ export async function PATCH(
     revalidatePath('/products')
     revalidatePath(`/products/${product.slug}`)
     revalidatePath('/')
+    revalidatePath('/bag')
 
     return NextResponse.json<ApiResponse<unknown>>({ success: true, data: product })
   } catch (error) {
     console.error('[ADMIN_PRODUCT_PATCH]', error)
+    const prismaError = error as { code?: string }
+    if (prismaError?.code === 'P2002') {
+      return NextResponse.json<ApiResponse<never>>(
+        {
+          success: false,
+          error: 'A duplicate colour, variant, or SKU was found. Please check your inputs.',
+        },
+        { status: 400 }
+      )
+    }
     return NextResponse.json<ApiResponse<never>>(
       { success: false, error: 'Internal server error' },
       { status: 500 }
@@ -245,7 +280,7 @@ export async function DELETE(
     // Soft delete — never hard delete (products have order history)
     await db.product.update({
       where: { id: params.id },
-      data:  { isActive: false },
+      data: { isActive: false },
     })
 
     revalidatePath('/products')

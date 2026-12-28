@@ -1,6 +1,5 @@
 // src/middleware.ts
 import { NextResponse } from 'next/server'
-import type { NextRequest } from 'next/server'
 import { auth } from '@/lib/auth'
 
 export default auth(function middleware(req) {
@@ -33,7 +32,8 @@ export default auth(function middleware(req) {
   }
 
   // ─── Protected pages ──────────────────────────────────────────────────────
-  const protectedPrefixes = ['/account', '/checkout', '/orders', '/wishlist']
+  // Checkout is intentionally open to guests.
+  const protectedPrefixes = ['/account', '/orders', '/wishlist']
   const isProtectedPage = protectedPrefixes.some(
     (p) => pathname === p || pathname.startsWith(p + '/')
   )
@@ -47,7 +47,6 @@ export default auth(function middleware(req) {
   // ─── Protected API routes ─────────────────────────────────────────────────
   const isProtectedApi =
     (pathname === '/api/cart' && ['POST', 'PATCH', 'DELETE'].includes(method)) ||
-    (pathname === '/api/orders' && method === 'POST') ||
     (pathname === '/api/wishlist' && method === 'POST') ||
     (pathname === '/api/reviews' && method === 'POST')
 

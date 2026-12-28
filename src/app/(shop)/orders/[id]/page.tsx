@@ -6,8 +6,9 @@ import { Package, Truck, CreditCard, MapPin, Clock, AlertCircle } from 'lucide-r
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/db'
 import { formatDate, formatDateTime, formatPrice, getProductImage } from '@/lib/utils'
-import { ORDER_STATUSES, PAYMENT_METHODS, PKR_CURRENCY } from '@/lib/constants'
+import { ORDER_STATUSES, PAYMENT_METHODS } from '@/lib/constants'
 import { getBankDetails } from '@/lib/payments/hbl'
+import { formatSizeLabel } from '@/lib/catalog'
 import type { ShippingAddress } from '@/types'
 import type { Metadata } from 'next'
 
@@ -15,11 +16,11 @@ interface OrderDetailPageProps {
   params: { id: string }
 }
 
-export async function generateMetadata({
-  params,
-}: OrderDetailPageProps): Promise<Metadata> {
-  return { title: `Order Details` }
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: 'Order Details' }
 }
+
+export const dynamic = 'force-dynamic'
 
 export default async function OrderDetailPage({ params }: OrderDetailPageProps) {
   const session = await auth()
@@ -36,7 +37,12 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
             select: { id: true, name: true, slug: true, images: true },
           },
           variant: {
-            select: { name: true, value: true },
+            select: {
+              name: true,
+              value: true,
+              color: { select: { name: true } },
+              size: { select: { label: true } },
+            },
           },
         },
       },
@@ -67,56 +73,65 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   const total = Number(order.total)
 
   return (
-    <main className="bg-surface-page min-h-screen pb-16 md:pb-0">
-      <div className="max-w-screen-xl mx-auto px-3 md:px-6 lg:px-8 py-4">
+    <main className="bg-cream">
+      <div className="mx-auto max-w-container px-5 pb-16 pt-6 sm:px-6 sm:pt-8 lg:px-8">
         {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-gray-400 mb-4">
-          <Link href="/orders" className="hover:text-brand transition-colors">
+        <nav
+          aria-label="Breadcrumb"
+          className="mb-4 flex items-center gap-2 text-body-md text-plum/75"
+        >
+          <Link
+            href="/orders"
+            className="rounded-sm transition-colors hover:text-rose-deep hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             My Orders
           </Link>
-          <span>/</span>
-          <span className="text-gray-700 font-mono font-semibold">
+          <span aria-hidden="true" className="text-plum/40">
+            /
+          </span>
+          <span className="font-mono font-semibold text-plum" aria-current="page">
             {order.orderNumber}
           </span>
         </nav>
 
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div>
-            <div className="flex items-center gap-2 mb-1">
-              <Package className="w-4 h-4 text-brand" />
-              <h1 className="text-base font-bold text-gray-900">
-                Order Details
-              </h1>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="font-mono text-xs font-bold text-gray-600">
-                {order.orderNumber}
-              </span>
-              <span className="text-[10px] text-gray-400">
-                {formatDate(order.createdAt)}
-              </span>
-              <span
-                className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm border ${statusStyle?.badgeClass ?? 'bg-gray-50 text-gray-700 border-gray-200'}`}
-              >
-                {statusStyle?.label ?? order.status}
-              </span>
-            </div>
+        <div className="mb-6">
+          <div className="flex items-center gap-2">
+            <Package className="size-5 text-rose-deep" aria-hidden="true" />
+            <h1 className="font-display text-headline-lg text-plum">
+              Order Details
+            </h1>
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2.5">
+            <span className="font-mono text-body-md font-bold text-plum/80">
+              {order.orderNumber}
+            </span>
+            <span className="text-body-sm text-plum/60">
+              {formatDate(order.createdAt)}
+            </span>
+            <span
+              className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                statusStyle?.badgeClass ??
+                'border-outline-variant bg-white text-plum'
+              }`}
+            >
+              {statusStyle?.label ?? order.status}
+            </span>
           </div>
         </div>
 
-        <div className="flex flex-col lg:flex-row gap-4">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           {/* Left column */}
-          <div className="flex-1 min-w-0 space-y-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
             {/* COD pending notice */}
             {order.paymentMethod === 'COD' &&
               order.status === 'PENDING' &&
               !order.codConfirmed && (
-                <div className="bg-yellow-50 border border-yellow-200 rounded p-3 flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                  <div className="text-xs text-amber-800">
-                    <p className="font-semibold mb-0.5">Awaiting Confirmation Call</p>
-                    <p>
+                <div className="flex items-start gap-2.5 rounded-2xl border border-butter bg-butter-tint p-4 text-butter-foreground">
+                  <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                  <div className="text-body-md">
+                    <p className="font-bold">Awaiting confirmation call</p>
+                    <p className="mt-0.5 text-plum/80">
                       Our team will call you shortly to confirm this order.
                       Please keep your phone available.
                     </p>
@@ -125,198 +140,211 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
               )}
 
             {/* Order items */}
-            <div className="bg-white border border-surface-border rounded p-4">
-              <h2 className="text-sm font-bold text-gray-900 border-b border-surface-border pb-2 mb-3">
+            <section className="rounded-2xl border border-outline-variant bg-white p-5 shadow-soft sm:p-6">
+              <h2 className="border-b border-outline-variant pb-3 font-heading text-title-md font-semibold text-plum">
                 Items Ordered ({order.items.length})
               </h2>
-              <div className="space-y-3">
-                {order.items.map((item) => (
-                  <div key={item.id} className="flex items-start gap-3">
-                    <Link href={`/products/${item.product.slug}`}>
-                      <div className="w-12 h-12 flex-shrink-0 border border-surface-border rounded bg-surface-hover overflow-hidden">
+              <div className="flex flex-col gap-4 pt-4">
+                {order.items.map((item) => {
+                  const variantLabel = item.variant
+                    ? item.variant.color?.name && item.variant.size?.label
+                      ? `${item.variant.color.name} · ${formatSizeLabel(item.variant.size.label)}`
+                      : item.variant.size?.label
+                        ? formatSizeLabel(item.variant.size.label)
+                        : item.variant.value || item.variant.name
+                    : null
+
+                  return (
+                    <div key={item.id} className="flex items-start gap-3.5">
+                      <Link
+                        href={`/products/${item.product.slug}`}
+                        className="relative aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-xl border border-outline-variant bg-blush-tint"
+                      >
                         <Image
                           src={getProductImage(item.product.images)}
                           alt={item.name}
-                          width={48}
-                          height={48}
-                          className="object-contain w-full h-full p-1"
+                          fill
+                          sizes="64px"
+                          className="object-cover"
                         />
-                      </div>
-                    </Link>
-                    <div className="flex-1 min-w-0">
-                      <Link
-                        href={`/products/${item.product.slug}`}
-                        className="text-xs font-semibold text-gray-900 hover:text-brand transition-colors line-clamp-2"
-                      >
-                        {item.name}
                       </Link>
-                      {item.variant && (
-                        <p className="text-[10px] text-gray-400 mt-0.5">
-                          {item.variant.name}: {item.variant.value}
+                      <div className="min-w-0 flex-1">
+                        <Link
+                          href={`/products/${item.product.slug}`}
+                          className="font-heading text-title-sm text-pretty text-plum transition-colors hover:text-rose-deep"
+                        >
+                          {item.name}
+                        </Link>
+                        {variantLabel && (
+                          <p className="mt-0.5 text-body-sm text-plum/65">
+                            {variantLabel}
+                          </p>
+                        )}
+                        <p className="text-body-sm text-plum/50">
+                          Qty: {item.quantity}
+                          {item.sku ? ` · SKU: ${item.sku}` : ''}
                         </p>
-                      )}
-                      <p className="text-[10px] text-gray-400">
-                        SKU: {item.sku}
-                      </p>
-                      <p className="text-xs text-gray-600 mt-0.5">
-                        {formatPrice(Number(item.price), PKR_CURRENCY)} ×{' '}
-                        {item.quantity}
+                        <p className="mt-1 text-body-sm text-plum/70">
+                          {formatPrice(Number(item.price))} each
+                        </p>
+                      </div>
+                      <p className="shrink-0 font-heading text-title-sm font-semibold tabular-nums text-plum">
+                        {formatPrice(Number(item.total))}
                       </p>
                     </div>
-                    <p className="text-xs font-bold text-brand flex-shrink-0">
-                      {formatPrice(Number(item.total), PKR_CURRENCY)}
-                    </p>
-                  </div>
-                ))}
+                  )
+                })}
               </div>
 
               {/* Price breakdown */}
-              <div className="border-t border-surface-border mt-3 pt-3 space-y-1.5 text-xs">
-                <div className="flex justify-between text-gray-600">
+              <div className="mt-5 flex flex-col gap-2 border-t border-outline-variant pt-4 text-body-md">
+                <div className="flex justify-between text-plum/75">
                   <span>Subtotal</span>
-                  <span>{formatPrice(subtotal, PKR_CURRENCY)}</span>
+                  <span className="tabular-nums">{formatPrice(subtotal)}</span>
                 </div>
                 {discount > 0 && (
-                  <div className="flex justify-between text-green-600">
+                  <div className="flex justify-between text-mint-foreground">
                     <span>Discount</span>
-                    <span>−{formatPrice(discount, PKR_CURRENCY)}</span>
+                    <span className="tabular-nums">−{formatPrice(discount)}</span>
                   </div>
                 )}
-                <div className="flex justify-between text-gray-600">
-                  <span>Shipping</span>
-                  <span>
-                    {shipping === 0
-                      ? 'FREE'
-                      : formatPrice(shipping, PKR_CURRENCY)}
+                <div className="flex justify-between text-plum/75">
+                  <span>Delivery</span>
+                  <span className="tabular-nums">
+                    {shipping === 0 ? 'FREE' : formatPrice(shipping)}
                   </span>
                 </div>
-                <div className="flex justify-between font-bold text-gray-900 text-sm pt-1 border-t border-surface-border">
+                <div className="flex justify-between border-t border-outline-variant pt-3 font-heading text-title-md font-semibold text-plum">
                   <span>Total</span>
-                  <span className="text-brand">
-                    {formatPrice(total, PKR_CURRENCY)}
+                  <span className="tabular-nums text-rose-deep">
+                    {formatPrice(total)}
                   </span>
                 </div>
               </div>
-            </div>
+            </section>
 
             {/* Shipping address */}
-            <div className="bg-white border border-surface-border rounded p-4">
-              <h2 className="text-sm font-bold text-gray-900 border-b border-surface-border pb-2 mb-3 flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-brand" />
-                Shipping Address
+            <section className="rounded-2xl border border-outline-variant bg-white p-5 shadow-soft sm:p-6">
+              <h2 className="flex items-center gap-2 border-b border-outline-variant pb-3 font-heading text-title-md font-semibold text-plum">
+                <MapPin className="size-4 text-rose-deep" aria-hidden="true" />
+                Delivery Address
               </h2>
-              <div className="text-xs text-gray-700 space-y-0.5">
-                <p className="font-semibold">{address.fullName}</p>
-                <p className="text-gray-500">{address.phone}</p>
+              <div className="mt-4 flex flex-col gap-0.5 text-body-md text-plum/80">
+                <p className="font-bold text-plum">{address.fullName}</p>
+                <p>{address.phone}</p>
                 <p>{address.street}</p>
                 <p>
                   {address.city}, {address.province}
-                  {address.postalCode ? ` - ${address.postalCode}` : ''}
+                  {address.postalCode ? ` ${address.postalCode}` : ''}
                 </p>
                 <p>{address.country}</p>
               </div>
-            </div>
+            </section>
 
             {/* Payment info */}
-            <div className="bg-white border border-surface-border rounded p-4">
-              <h2 className="text-sm font-bold text-gray-900 border-b border-surface-border pb-2 mb-3 flex items-center gap-2">
-                <CreditCard className="w-4 h-4 text-brand" />
+            <section className="rounded-2xl border border-outline-variant bg-white p-5 shadow-soft sm:p-6">
+              <h2 className="flex items-center gap-2 border-b border-outline-variant pb-3 font-heading text-title-md font-semibold text-plum">
+                <CreditCard className="size-4 text-rose-deep" aria-hidden="true" />
                 Payment
               </h2>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-gray-600">Method</span>
+              <div className="mt-4 flex flex-col gap-3 text-body-md">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-plum/65">Method</span>
                   <span
-                    className={`font-semibold px-1.5 py-0.5 rounded-sm border text-[9px] ${paymentMethod?.badgeClass ?? 'bg-gray-50 text-gray-700 border-gray-200'}`}
+                    className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                      paymentMethod?.badgeClass ??
+                      'border-outline-variant bg-cream text-plum'
+                    }`}
                   >
                     {paymentMethod?.label ?? order.paymentMethod}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-gray-600">Status</span>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-plum/65">Status</span>
                   <span
-                    className={`font-semibold text-[10px] ${
+                    className={`text-label-sm ${
                       order.paymentStatus === 'PAID'
-                        ? 'text-green-600'
+                        ? 'text-mint-foreground'
                         : order.paymentStatus === 'FAILED'
-                        ? 'text-red-600'
-                        : 'text-amber-600'
+                          ? 'text-status-error'
+                          : 'text-butter-foreground'
                     }`}
                   >
                     {order.paymentStatus}
                   </span>
                 </div>
 
-                {/* HBL pending — show bank details again */}
+                {/* HBL pending — show bank details again (legacy orders) */}
                 {order.paymentMethod === 'HBL_TRANSFER' &&
                   order.paymentStatus === 'PENDING' && (
-                    <div className="bg-blue-50 border border-blue-200 rounded p-3 mt-2 text-xs">
-                      <p className="font-bold text-blue-900 mb-2">
+                    <div className="mt-1 rounded-xl border border-mint bg-mint-tint/60 p-4 text-body-sm">
+                      <p className="font-bold text-mint-foreground">
                         Bank Transfer Details
                       </p>
-                      <div className="space-y-1 text-blue-800">
-                        <div className="flex justify-between">
-                          <span className="text-blue-600">Account</span>
+                      <div className="mt-3 flex flex-col gap-1.5 text-plum/80">
+                        <div className="flex justify-between gap-3">
+                          <span className="text-plum/60">Account</span>
                           <span className="font-semibold">
                             {bankDetails.accountTitle}
                           </span>
                         </div>
-                        <div className="flex justify-between">
-                          <span className="text-blue-600">Account #</span>
+                        <div className="flex justify-between gap-3">
+                          <span className="text-plum/60">Account #</span>
                           <span className="font-mono">
                             {bankDetails.accountNumber}
                           </span>
                         </div>
                         {bankDetails.iban && (
-                          <div className="flex justify-between">
-                            <span className="text-blue-600">IBAN</span>
-                            <span className="font-mono text-[10px]">
+                          <div className="flex justify-between gap-3">
+                            <span className="text-plum/60">IBAN</span>
+                            <span className="break-all font-mono">
                               {bankDetails.iban}
                             </span>
                           </div>
                         )}
-                        <div className="flex justify-between">
-                          <span className="text-blue-600">Bank</span>
+                        <div className="flex justify-between gap-3">
+                          <span className="text-plum/60">Bank</span>
                           <span className="font-semibold">
                             {bankDetails.bankName}
                           </span>
                         </div>
                       </div>
-                      <div className="mt-2 pt-2 border-t border-blue-200">
-                        <p className="text-blue-700 font-semibold">
-                          Transfer amount:{' '}
-                          {formatPrice(total, PKR_CURRENCY)}
+                      <div className="mt-3 border-t border-mint pt-3">
+                        <p className="font-bold text-mint-foreground">
+                          Transfer amount: {formatPrice(total)}
                         </p>
-                        <p className="text-[10px] text-blue-600 mt-0.5">
+                        <p className="mt-0.5 text-body-sm text-plum/65">
                           Include order #{order.orderNumber} in the description
                         </p>
                       </div>
                     </div>
                   )}
               </div>
-            </div>
+            </section>
           </div>
 
           {/* Right column — status timeline */}
-          <div className="w-full lg:w-[300px] flex-shrink-0">
-            <div className="bg-white border border-surface-border rounded p-4 lg:sticky lg:top-4">
-              <h2 className="text-sm font-bold text-gray-900 border-b border-surface-border pb-2 mb-3 flex items-center gap-2">
-                <Clock className="w-4 h-4 text-brand" />
+          <div className="w-full shrink-0 lg:w-[320px]">
+            <div className="rounded-2xl border border-outline-variant bg-white p-5 shadow-soft lg:sticky lg:top-4">
+              <h2 className="flex items-center gap-2 border-b border-outline-variant pb-3 font-heading text-title-md font-semibold text-plum">
+                <Clock className="size-4 text-rose-deep" aria-hidden="true" />
                 Order Timeline
               </h2>
 
               {order.trackingNumber && (
-                <div className="mb-3 bg-brand-muted border border-brand-light rounded p-2.5 text-xs">
-                  <p className="font-semibold text-brand mb-0.5 flex items-center gap-1.5">
-                    <Truck className="w-3.5 h-3.5" />
+                <div className="mt-4 rounded-xl border border-blush bg-blush-tint p-3 text-body-sm">
+                  <p className="flex items-center gap-1.5 font-bold text-plum">
+                    <Truck className="size-3.5" aria-hidden="true" />
                     Tracking Number
                   </p>
-                  <p className="font-mono text-gray-900">{order.trackingNumber}</p>
+                  <p className="mt-1 font-mono text-body-md text-plum">
+                    {order.trackingNumber}
+                  </p>
                 </div>
               )}
 
               {/* Timeline entries */}
-              <div className="space-y-0">
+              <div className="mt-4">
                 {order.statusHistory.map((entry, i) => {
                   const entryStyle =
                     ORDER_STATUSES[entry.status as keyof typeof ORDER_STATUSES]
@@ -324,34 +352,33 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
 
                   return (
                     <div key={entry.id} className="flex gap-3">
-                      {/* Timeline dot + line */}
                       <div className="flex flex-col items-center">
                         <div
-                          className={`w-3 h-3 rounded-full flex-shrink-0 mt-0.5 border-2 ${
+                          className={`mt-1 size-3 shrink-0 rounded-full border-2 ${
                             isLast
-                              ? 'bg-brand border-brand'
-                              : 'bg-white border-gray-300'
+                              ? 'border-rose-deep bg-rose-deep'
+                              : 'border-outline-variant bg-white'
                           }`}
                         />
                         {!isLast && (
-                          <div className="w-px flex-1 bg-gray-200 my-1 min-h-[16px]" />
+                          <div className="my-1 min-h-[18px] w-px flex-1 bg-outline-variant" />
                         )}
                       </div>
 
-                      {/* Content */}
-                      <div className={`pb-3 ${isLast ? '' : ''}`}>
-                        <div className="flex items-center gap-1.5 mb-0.5">
-                          <span
-                            className={`text-[9px] font-bold px-1.5 py-0.5 rounded-sm border ${entryStyle?.badgeClass ?? 'bg-gray-50 text-gray-700 border-gray-200'}`}
-                          >
-                            {entryStyle?.label ?? entry.status}
-                          </span>
-                        </div>
-                        <p className="text-[10px] text-gray-400">
+                      <div className="pb-4">
+                        <span
+                          className={`inline-block rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                            entryStyle?.badgeClass ??
+                            'border-outline-variant bg-cream text-plum'
+                          }`}
+                        >
+                          {entryStyle?.label ?? entry.status}
+                        </span>
+                        <p className="mt-1 text-body-sm text-plum/55">
                           {formatDateTime(entry.createdAt)}
                         </p>
                         {entry.note && (
-                          <p className="text-[10px] text-gray-600 mt-0.5">
+                          <p className="mt-1 text-body-sm text-plum/75">
                             {entry.note}
                           </p>
                         )}

@@ -38,6 +38,7 @@ const nextConfig = {
   images: {
     unoptimized: true,
     remotePatterns: [
+      { protocol: 'https', hostname: 'res.cloudinary.com' },
       { protocol: 'https', hostname: 'utfs.io' },
       { protocol: 'https', hostname: '*.ufs.sh' },
       { protocol: 'https', hostname: 'placehold.co' },

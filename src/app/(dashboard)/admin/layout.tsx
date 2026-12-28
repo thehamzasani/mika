@@ -17,7 +17,7 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="min-h-screen bg-surface-page">
+    <div className="min-h-screen bg-cream font-sans">
       <AdminSidebar user={session.user} />
       <main className="lg:ml-56 min-h-screen">
         {children}

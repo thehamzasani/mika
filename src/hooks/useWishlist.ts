@@ -4,26 +4,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSession } from 'next-auth/react'
 import { toast } from 'sonner'
+import type { ProductCardData } from '@/types'
 
 interface WishlistItem {
   wishlistId: string
   addedAt: string
-  product: {
-    id: string
-    name: string
-    slug: string
-    price: number
-    comparePrice: number | null
-    images: string[]
-    stock: number
-    sold: number
-    isFeatured: boolean
-    createdAt: string
-    brand: { name: string } | null
-    category: { name: string; slug: string }
-    reviewCount: number
-    avgRating: number
-  }
+  product: Omit<ProductCardData, 'createdAt'> & { createdAt: string }
 }
 
 interface WishlistData {
@@ -90,7 +76,7 @@ export function useWishlist() {
       }
       toast.error('Failed to update wishlist')
     },
-    onSuccess: (result, productId) => {
+    onSuccess: (result) => {
       if (result.isWishlisted) {
         toast.success('Added to wishlist')
       } else {
@@ -109,7 +95,7 @@ export function useWishlist() {
     isWishlisted: (productId: string) => wishlistIds.has(productId),
     toggle: (productId: string) => {
       if (!session?.user) {
-        toast.error('Please sign in to save products to wishlist')
+        toast.error('Sign in to save frocks to your wishlist')
         return
       }
       toggleMutation.mutate(productId)

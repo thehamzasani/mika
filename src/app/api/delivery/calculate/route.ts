@@ -18,6 +18,7 @@ interface DeliveryCalculation {
   estimatedDelivery: string
   codAvailable: boolean
   codDisabledReason: string | null
+  codNote: string | null
   freeThreshold: number
   freeEnabled: boolean
 }
@@ -98,7 +99,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       codSettings.maxOrderAmount !== undefined &&
       subtotal > Number(codSettings.maxOrderAmount)
     ) {
-      codDisabledReason = `COD is not available for orders above Rs. ${Number(codSettings.maxOrderAmount).toLocaleString('en-PK')}. Please use JazzCash, Easypaisa, or Bank Transfer.`
+      codDisabledReason = `Cash on Delivery is not available for orders above Rs. ${Number(codSettings.maxOrderAmount).toLocaleString('en-PK')}. Please contact us for assistance.`
     } else {
       codAvailable = true
     }
@@ -112,8 +113,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       estimatedDelivery: `${zone.daysMin}–${zone.daysMax} business days`,
       codAvailable,
       codDisabledReason,
+      codNote: codSettings?.customerNote ?? null,
       freeThreshold,
-        freeEnabled, 
+      freeEnabled,
     }
 
     return NextResponse.json<ApiResponse<DeliveryCalculation>>({
