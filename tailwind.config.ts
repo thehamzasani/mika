@@ -173,6 +173,7 @@ const config: Config = {
         'fade-in': 'fade-in 150ms ease-out',
         'slide-in-right': 'slide-in-right 250ms cubic-bezier(0.2, 0, 0, 1)',
         'rise-in': 'rise-in 250ms cubic-bezier(0.2, 0, 0, 1)',
+        'banner-in': 'banner-in 550ms cubic-bezier(0.22, 1, 0.36, 1)',
       },
       keyframes: {
         'accordion-down': {
@@ -193,6 +194,10 @@ const config: Config = {
         },
         'rise-in': {
           from: { opacity: '0', transform: 'translateY(8px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        'banner-in': {
+          from: { opacity: '0', transform: 'translateY(10px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
       },

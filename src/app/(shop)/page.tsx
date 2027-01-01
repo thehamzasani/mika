@@ -1,16 +1,7 @@
 // src/app/(shop)/page.tsx
 import Link from 'next/link'
 import Image from 'next/image'
-import {
-  Banknote,
-  Cake,
-  HeartHandshake,
-  Leaf,
-  Ruler,
-  Sparkles,
-  Sun,
-  Truck,
-} from 'lucide-react'
+import { Banknote, Leaf, Ruler, Truck } from 'lucide-react'
 import { db } from '@/lib/db'
 import { formatPrice, getProductImage } from '@/lib/utils'
 import {
@@ -19,6 +10,7 @@ import {
 } from '@/lib/catalog'
 import { ProductGrid } from '@/components/product/ProductGrid'
 import { OccasionDeck } from '@/components/home/OccasionDeck'
+import { OccasionBanner } from '@/components/home/OccasionBanner'
 import { WavyDivider } from '@/components/shared/WavyDivider'
 import { SectionHeading } from '@/components/shared/SectionHeading'
 import type { ProductCardData } from '@/types'
@@ -64,49 +56,6 @@ const AGE_BUBBLES = [
     dashed: 'border-mint-foreground/25',
   },
 ] as const
-
-// ─── Occasion card styling ────────────────────────────────────────────────────
-
-const OCCASION_STYLES: Record<
-  string,
-  { card: string; iconWrap: string; title: string; sub: string; icon: typeof Cake }
-> = {
-  birthday: {
-    card: 'bg-blush-tint',
-    iconWrap: 'bg-white text-plum',
-    title: 'text-plum',
-    sub: 'text-plum/75',
-    icon: Cake,
-  },
-  eid: {
-    card: 'bg-butter-tint',
-    iconWrap: 'bg-white text-butter-foreground',
-    title: 'text-butter-foreground',
-    sub: 'text-butter-foreground/80',
-    icon: Sparkles,
-  },
-  wedding: {
-    card: 'bg-white border border-outline-variant',
-    iconWrap: 'bg-blush-tint text-plum',
-    title: 'text-plum',
-    sub: 'text-plum/75',
-    icon: HeartHandshake,
-  },
-  everyday: {
-    card: 'bg-mint-tint',
-    iconWrap: 'bg-white text-mint-foreground',
-    title: 'text-mint-foreground',
-    sub: 'text-mint-foreground/80',
-    icon: Sun,
-  },
-}
-
-const FALLBACK_OCCASION_STYLES = [
-  OCCASION_STYLES.birthday,
-  OCCASION_STYLES.eid,
-  OCCASION_STYLES.wedding,
-  OCCASION_STYLES.everyday,
-]
 
 const PRICE_PILLS = [
   'bg-butter text-butter-foreground',
@@ -442,49 +391,14 @@ export default async function HomePage() {
             <OccasionDeck occasions={occasions} />
           </div>
 
-          {/* Desktop: existing occasion grid */}
+          {/* Desktop: auto-rotating occasion banner with timer */}
           <div className="mx-auto hidden max-w-container px-5 py-14 sm:px-6 md:block lg:px-8">
             <SectionHeading
               title="Shop by Occasion"
               actionLabel="View all frocks"
               actionHref="/products"
             />
-            <div className="grid grid-cols-2 items-stretch gap-4 md:grid-cols-4 md:gap-5">
-              {occasions.map((occasion, index) => {
-                const style =
-                  OCCASION_STYLES[occasion.slug] ??
-                  FALLBACK_OCCASION_STYLES[
-                    index % FALLBACK_OCCASION_STYLES.length
-                  ]
-                const Icon = style.icon
-                return (
-                  <Link
-                    key={occasion.id}
-                    href={`/products?occasion=${occasion.slug}`}
-                    className={`group flex h-full min-h-[148px] flex-col justify-between gap-4 rounded-2xl p-4 shadow-soft transition-transform duration-250 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-cream sm:min-h-[164px] sm:p-5 ${style.card}`}
-                  >
-                    <span
-                      className={`inline-flex size-10 items-center justify-center rounded-full ${style.iconWrap}`}
-                    >
-                      <Icon className="size-5" aria-hidden="true" />
-                    </span>
-                    <span className="flex flex-col gap-1">
-                      <span
-                        className={`font-heading text-title-md font-semibold ${style.title}`}
-                      >
-                        {occasion.name}
-                      </span>
-                      <span
-                        className={`line-clamp-2 text-body-sm font-semibold ${style.sub}`}
-                      >
-                        {occasion.description ??
-                          `Frocks for every ${occasion.name.toLowerCase()} moment.`}
-                      </span>
-                    </span>
-                  </Link>
-                )
-              })}
-            </div>
+            <OccasionBanner occasions={occasions} />
           </div>
         </section>
       )}
